@@ -463,14 +463,8 @@ import {initXenon} from './xeui.mjs'
 const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
 import {initMirror} from './miui.mjs'
 const mirror=initMirror({modal,toast,storage:storage+'.mirror',lamp})
-import {initReview} from './reviewui.mjs'
 const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror']]
-const review=initReview({
-  current:()=>categories.find(([,id])=>!$(id+'Page').hidden)?.[0]||'integrator',
-  models:()=>({integrator:{...p},xenon:lamp.reviewModel(),assembly:lamp.assembly(),mirror:mirror.reviewModel()})
-})
 function openCategory(page){
-  review.close()
   menu(false)
   if(document.body.classList.contains('full'))toggleFull()
   lamp.exitFull()

@@ -396,7 +396,7 @@ export function initXenon({modal,toast,storage}){
   $('xeInfo').onclick=()=>modal('氙灯参数说明',help)
   $('xeHelp').onclick=()=>modal('氙灯建模使用说明',help+guide)
   sync()
-  return {refresh,reviewModel:()=>({...p}),isComposite:()=>p.shape==='composite',
+  return {refresh,isComposite:()=>p.shape==='composite',
     assembly:()=>({...p,shape:'composite',arc:{...lastArc}}),
     setAssembly:model=>{p={...model};lastArc=p.arc;changeShape('composite')},
     showComposite:()=>changeShape('composite'),showAngle:()=>{tab='angle';draw()},exitFull:()=>full(false)}
