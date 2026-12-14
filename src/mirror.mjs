@@ -18,6 +18,34 @@ export function mirrorInputs(p){
   const keys=['mode','diameter','hole','thickness','rho',...(p.mode==='foci'?['near','far']:['R','K'])]
   return Object.fromEntries(keys.map(k=>[k,p[k]]))
 }
+// Keep the two parameter pairs synchronized even while an unrelated input
+// (e.g. aperture) is invalid. Only the last edited pair is authoritative.
+export function mirrorSurface(p){
+  if(p.mode==='conic'){
+    if(!(p.R>0&&p.K>-1&&p.K<0))return {}
+  }else if(!(p.near>0&&p.far>p.near))return {}
+  let {near,far}=p
+  if(p.mode==='conic'){
+    const ecc=Math.sqrt(-p.K)
+    near=p.R/(1+ecc)
+    far=p.R*(1+ecc)/(1+p.K)
+  }
+  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
+  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
+  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  return {near,far,a,b,c,e,R,K,g}
+}
+export function editMirrorValue(p,key,value){
+  const mode=key==='near'||key==='far'?'foci':key==='R'||key==='K'?'conic':p.mode
+  if(mode===p.mode)return {...p,[key]:value}
+  return mirrorInputs({...p,...mirrorSurface(p),mode,[key]:value})
+}
+export function adjustMirrorFocus(p,key,delta){
+  const value=p.mode==='foci'?p[key]:mirrorSurface(p)[key]
+  if(!Number.isFinite(value))return p
+  const next=Number((value+delta).toPrecision(14))
+  return editMirrorValue(p,key,next)
+}
 export function solveMirror(p,lamp){
   const errs={}
   const valid=(k,name,lo,hi)=>{
@@ -41,15 +69,7 @@ export function solveMirror(p,lamp){
   if(lamp?.shape!=='composite')errs.lamp='请选择双柱一球组合氙灯'
   else if(Object.keys(xeErrors(lamp)).length)errs.lamp='请先修正氙灯建模中的无效参数'
   if(Object.keys(errs).length)return {errs}
-  let {near,far}=p
-  if(p.mode==='conic'){
-    const ecc=Math.sqrt(-p.K)
-    near=p.R/(1+ecc)
-    far=p.R*(1+ecc)/(1+p.K)
-  }
-  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
-  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
-  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  const {near,far,a,b,c,e,R,K,g}=mirrorSurface(p)
   const ri=p.hole/2,ro=p.diameter/2
   if(near<.01-1e-12||far>1e6+1e-8||!Number.isFinite(far)||!(K<0&&K>-1))errs.R='请调整面型，使焦距在 0.01 至 1000000 mm 内'
   if(ro>=b)errs.diameter='本模型取近顶点一侧，镜口直径须小于 2b ≈ '+miFmt(2*b)+' mm'

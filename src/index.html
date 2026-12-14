@@ -218,13 +218,34 @@
 <main id="miPage" hidden>
   <aside id="miInputs">
     <section class="panel card">
-      <div class="heading"><h2><i data-i="mirror"></i>椭球面参数</h2><button class="formula" id="miInfo"><i data-i="info"></i>定义</button></div>
+      <div class="heading miSurfaceHead">
+        <h2><i data-i="mirror"></i>椭球面参数</h2>
+        <label class="miPitch">步长<span class="box select">
+          <select id="miStep" aria-label="焦距微调步长"><option value="0.1">0.1 mm</option><option value="1" selected>1 mm</option><option value="5">5 mm</option><option value="10">10 mm</option></select>
+          <i data-i="chevron"></i>
+        </span></label>
+        <button class="formula" id="miInfo" aria-label="焦距与面型定义" title="焦距与面型定义"><i data-i="info"></i></button>
+      </div>
       <div class="fields">
-        <div class="segments" role="group" aria-label="椭球面定义方式">
-          <button data-mimode="foci">双焦距</button><button data-mimode="conic">R 与 K</button>
+        <div class="row miFocal">
+          <div>
+            <label for="miF1">近焦距 f₁ <small>mm</small></label>
+            <div class="box">
+              <button data-nudge="near" data-sign="-1" aria-label="减小近焦距 f1"><i data-i="minus"></i></button>
+              <input id="miF1" data-mi="near" type="number" min="0.01" max="1000000" step="any" inputmode="decimal" title="从反射镜理论顶点到第一焦点 F₁ 的距离">
+              <button data-nudge="near" data-sign="1" aria-label="增大近焦距 f1"><i data-i="plus"></i></button>
+            </div>
+          </div>
+          <div>
+            <label for="miF2">远焦距 f₂ <small>mm</small></label>
+            <div class="box">
+              <button data-nudge="far" data-sign="-1" aria-label="减小远焦距 f2"><i data-i="minus"></i></button>
+              <input id="miF2" data-mi="far" type="number" min="0.01" max="1000000" step="any" inputmode="decimal" title="从反射镜理论顶点到第二焦点 F₂ 的距离">
+              <button data-nudge="far" data-sign="1" aria-label="增大远焦距 f2"><i data-i="plus"></i></button>
+            </div>
+          </div>
         </div>
-        <div class="row" data-mifields="foci"><label>顶点至 F₁<span class="box"><input data-mi="near" type="number" step="any"><em>mm</em></span></label><label>顶点至 F₂<span class="box"><input data-mi="far" type="number" step="any"><em>mm</em></span></label></div>
-        <div class="row" data-mifields="conic"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"><em></em></span></label></div>
+        <div class="row"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"></span></label></div>
         <div class="row"><label>镜口直径 D<span class="box"><input data-mi="diameter" type="number" step="any"><em>mm</em></span></label><label>顶孔直径 d<span class="box"><input data-mi="hole" type="number" step="any"><em>mm</em></span></label></div>
         <div class="row"><label>轴向厚度 t<span class="box"><input data-mi="thickness" type="number" step="any"><em>mm</em></span></label><label>反射率 ρ<span class="box"><input data-mi="rho" type="number" step="any"><em>%</em></span></label></div>
       </div>

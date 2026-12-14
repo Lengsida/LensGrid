@@ -1,4 +1,4 @@
-import {mirrorDefaults,mirrorInputs,solveMirror,mirrorProfile,mirrorJSON,readMirrorJSON,mirrorTrace,miFmt} from './mirror.mjs'
+import {mirrorDefaults,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorProfile,mirrorJSON,readMirrorJSON,mirrorTrace,miFmt} from './mirror.mjs'
 import {mirrorSTEP} from './mistep.mjs'
 import {drawMirror} from './miplots.mjs'
 import {xeErrors,xeFile} from './xenon.mjs'
@@ -47,8 +47,8 @@ export function initMirror({modal,toast,storage,lamp}){
     const messages=spot?['击中镜面 '+trace.hitCount+' 条','到达焦面 '+trace.points.length+' 条','反射率 '+fmt(m.rho)+'%']:
       align?['左端面中心与 F₁ 重合','球心沿 '+m.axis+' 偏移 '+fmt(arcOffset(source.arc))+' mm']:
       solid?['旋转椭球面','轴向厚度 '+fmt(m.thickness)+' mm','镜口朝 '+m.axis]:
-      ['双柱一球','F₁ 发出 → F₂ 会聚','近轴放大率 |M| = '+fmt(m.mag)]
-    $('miStatus').innerHTML=messages.map((s,i)=>'<span><i>'+icon((spot?['mirror','points','pulse']:align?['locate','sphere']:solid?['cube','ruler','locate']:['arc','mirror','ruler'])[i])+'</i>'+s+'</span>').join('')
+      ['顶点至 F₁  '+fmt(m.near)+' mm','顶点至 F₂  '+fmt(m.far)+' mm','近轴放大率 |M| = '+fmt(m.mag)]
+    $('miStatus').innerHTML=messages.map((s,i)=>'<span><i>'+icon((spot?['mirror','points','pulse']:align?['locate','sphere']:solid?['cube','ruler','locate']:['locate','locate','ruler'])[i])+'</i>'+s+'</span>').join('')
     draw()
   }
   function refresh(){
@@ -56,6 +56,22 @@ export function initMirror({modal,toast,storage,lamp}){
     const result=solveMirror(p,source)
     m=result.m;trace=null
     const errs=result.errs
+    const surface=m||mirrorSurface(p)
+    // Preserve the typed text and caret in the input pair being edited.
+    for(const el of fields){
+      const key=el.dataset.mi
+      if(key in p)el.title=titles.get(el)
+      else{
+        const v=surface[key]
+        el.value=Number.isFinite(v)?miFmt(v,key==='near'||key==='far'?7:9):''
+        el.title=Number.isFinite(v)?'自动换算，输入可修改 · '+fmt(v,14):''
+      }
+    }
+    for(const b of nudges){
+      const key=b.dataset.nudge
+      const value=p.mode==='foci'?p[key]:surface[key]
+      b.disabled=!Number.isFinite(value)
+    }
     for(const el of all('[data-mi]'))el.setAttribute('aria-invalid',String(!!errs[el.dataset.mi]))
     $('miError').hidden=!!m;canvas.hidden=!m
     $('miError').textContent=Object.values(errs).join('\n')
@@ -67,25 +83,34 @@ export function initMirror({modal,toast,storage,lamp}){
     if(m)try{localStorage.setItem(storage,JSON.stringify(mirrorInputs(p)))}catch{}
     render()
   }
+  const fields=all('[data-mi]'),nudges=all('[data-nudge]')
+  const titles=new Map(fields.map(el=>[el,el.title]))
   function sync(){
-    for(const el of all('[data-mi]')){
+    for(const el of fields){
       const value=p[el.dataset.mi]
       el.value=Number.isFinite(value)?miFmt(value,14):''
     }
-    for(const row of all('[data-mifields]'))row.hidden=row.dataset.mifields!==p.mode
-    for(const b of all('[data-mimode]'))press(b,b.dataset.mimode===p.mode)
     refresh()
   }
-  for(const el of all('[data-mi]'))el.oninput=()=>{
-    p[el.dataset.mi]=el.valueAsNumber
-    refresh()
-  }
-  for(const b of all('[data-mimode]'))b.onclick=()=>{
-    const mode=b.dataset.mimode
-    if(mode===p.mode)return
-    if(!m){toast('请先修正输入参数，再切换定义方式');return}
-    p=mirrorInputs({...m,mode})
+  function stepFocus(key,sign){
+    const next=adjustMirrorFocus(p,key,sign*Number($('miStep').value))
+    if(next===p)return
+    if(next[key]<.01||next[key]>1e6){toast('焦距应在 0.01 至 1000000 mm 之间');return}
+    p=next
     sync()
+  }
+  for(const b of nudges)b.onclick=()=>stepFocus(b.dataset.nudge,Number(b.dataset.sign))
+  for(const el of fields){
+    const key=el.dataset.mi
+    el.oninput=()=>{
+      p=editMirrorValue(p,key,el.valueAsNumber)
+      refresh()
+    }
+    if(key==='near'||key==='far')el.onkeydown=e=>{
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return
+      e.preventDefault()
+      stepFocus(key,e.key==='ArrowUp'?1:-1)
+    }
   }
   for(const b of all('[data-miview]'))b.onclick=()=>{view=b.dataset.miview;render()}
   canvas.onpointerdown=e=>{
@@ -125,7 +150,7 @@ export function initMirror({modal,toast,storage,lamp}){
     }
   }
   $('miReset').onclick=()=>modal('重置椭球镜','<p>恢复示例镜面、厚度和反射率，保留当前氙灯坐标、尺寸和切趾数据。</p>','确认重置',()=>{
-    p={...mirrorDefaults};view='section';sync()
+    p={...mirrorDefaults};$('miStep').value='1';view='section';sync()
   })
   $('miLoad').onclick=()=>$('miFile').click()
   $('miFile').onchange=async e=>{
@@ -140,6 +165,7 @@ export function initMirror({modal,toast,storage,lamp}){
     }catch(error){toast(error instanceof SyntaxError?'文件不是有效的 JSON':'导入失败，'+error.message)}
   }
   const help='<h3>先定位氙灯，再设置反射镜</h3><p>共用的左端面中心固定在 F₁。选择“位置与轴向”设置全局坐标，或在“氙灯建模”里编辑双柱一球、功率比和角度切趾。若原光源为单体，镜面页使用同位置的双柱一球副本，点击“编辑氙灯”切换为组合模型。</p>'+
+    '<h3>调节近焦距与远焦距</h3><p>直接输入 f₁、f₂，或用加减按钮和键盘上下键按步长微调。两个焦距都从理论顶点起算，必须满足 0 &lt; f₁ &lt; f₂。改变 f₁ 时镜体随动，改变 f₂ 时第二焦点移动。第一焦点始终锁定在双柱左端面中心。也可编辑 R、K 反算两焦距，最后编辑的一组用作设计输入。</p>'+
     '<h3>面型约定</h3><p>从镜面理论顶点 V 沿灯轴到 F₁、F₂ 的距离分别为 f₁ 和 f₂，开孔后仍沿用这个顶点。V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w，w 为阴极指向阳极的单位向量。左侧指局部光轴的起点。</p>'+
     '<p>a = (f₁ + f₂)/2，b² = f₁ f₂，e = (f₂ − f₁)/(f₂ + f₁)，R = b²/a，K = −e²。镜面满足 r² = 2Rz − (1 + K)z²，z 从 V 起算。仅取近顶点到赤道前的部分，镜口直径小于 2b，顶孔直径可设为 0。背面由正面逆灯轴平移 t 得到。</p>'+
     '<h3>参数与估算的范围</h3><p>初始焦距 20、680 mm，镜口 150 mm、顶孔 45 mm、轴向厚度 3 mm、反射率 86% 均为可改示例。请按实物尺寸和波段更新。收集立体角按 F₁ 处的几何视角计算，不能直接用作配光效率。</p>'+

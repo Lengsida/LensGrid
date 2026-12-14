@@ -648,8 +648,30 @@ body.xeFullscreen{overflow:hidden}
 #miWork,#miInputs,#miPreview{display:flex;flex-direction:column;min-height:0;min-width:0;gap:var(--gap)}
 #miInputs .panel{padding-block:var(--py)}
 #miInputs .panel:first-child{flex-grow:1.6}
-#miInputs .segments{margin:0}
-#miInputs .segments button{height:calc(var(--h) - 6px)}
+#miInputs .miSurfaceHead{gap:7px}
+#miInputs .miPitch{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:.82rem;color:var(--sub)}
+#miInputs .miPitch .box{height:clamp(24px,3.4dvh,31px);margin:0;border-radius:6px}
+.miPitch select{font-size:.84rem;padding:0 23px 0 8px}
+.miPitch .select i{width:13px;right:6px}
+#miInfo{margin:0;padding:4px}
+.miFocal>div{min-width:0}
+.miFocal label{font-weight:600;color:#1f4074}
+.miFocal small{font-size:.82rem;font-weight:400;color:var(--sub);margin-left:3px}
+.miFocal .box{border-color:#b6cdf7}
+.miFocal .box input{padding:0 2px;text-align:center;font-weight:600;font-size:1rem}
+.miFocal button{color:var(--blue);background:#eef5ff;flex:none;width:clamp(27px,2.45vw,36px);height:100%;border-radius:7px 0 0 7px;touch-action:manipulation}
+.miFocal button:last-child{border-radius:0 7px 7px 0}
+.miFocal button:not(:disabled):hover{background:#dceaff}
+.miFocal i{width:16px;height:16px}
+@media(max-width:730px){
+ .miFocal button{width:32px}
+ #miInputs .miSurfaceHead h2{font-size:1rem;gap:6px}
+ #miInputs .miPitch .box{height:31px}
+}
+@media(max-width:360px){
+ #miInputs .miSurfaceHead h2 i{display:none}
+ .miFocal button{width:27px}
+}
 #miInputs .fields{margin-top:var(--space);gap:var(--space)}
 #miInputs .box{margin-top:clamp(3px,.7dvh,8px)}
 #miInputs .positionBtn{min-height:var(--h)}
@@ -684,7 +706,7 @@ body:has(.miFull){overflow:hidden}
  #miInputs .positionBtn{padding-block:4px}
  #miPositions{row-gap:5px}
 }
-@media(min-width:900px) and (max-height:595px){
+@media(min-width:900px) and (max-height:640px){
  #miPage{--space:5px;--py:6px;--h:28px}
  #miInputs .heading{min-height:21px}
  #miInputs .box{margin-top:2px}
@@ -707,13 +729,14 @@ body:has(.miFull){overflow:hidden}
  #miPreview nav button{font-size:.88rem}
 }
 @media(width < 900px){
- #miWork{grid-row:1}
+ #miWork{grid-row:2}
  #miPreview{height:clamp(330px,49svh,520px);flex:auto}
  #miInputs{display:grid;grid-template-columns:1fr 1fr}
  #miInputs .box input{font-size:1rem}
 }
 @media(max-width:730px){
- #miInputs{display:flex}
+ #miInputs{display:contents}
+ #miInputs .panel:first-child{grid-row:1}
  #miExport i{display:none}
  #miPreview .viewHead{gap:4px;padding-inline:9px}
  #miPreview nav{gap:clamp(5px,2.3vw,15px)}
@@ -946,13 +969,34 @@ body:has(.miFull){overflow:hidden}
 <main id="miPage" hidden>
   <aside id="miInputs">
     <section class="panel card">
-      <div class="heading"><h2><i data-i="mirror"></i>椭球面参数</h2><button class="formula" id="miInfo"><i data-i="info"></i>定义</button></div>
+      <div class="heading miSurfaceHead">
+        <h2><i data-i="mirror"></i>椭球面参数</h2>
+        <label class="miPitch">步长<span class="box select">
+          <select id="miStep" aria-label="焦距微调步长"><option value="0.1">0.1 mm</option><option value="1" selected>1 mm</option><option value="5">5 mm</option><option value="10">10 mm</option></select>
+          <i data-i="chevron"></i>
+        </span></label>
+        <button class="formula" id="miInfo" aria-label="焦距与面型定义" title="焦距与面型定义"><i data-i="info"></i></button>
+      </div>
       <div class="fields">
-        <div class="segments" role="group" aria-label="椭球面定义方式">
-          <button data-mimode="foci">双焦距</button><button data-mimode="conic">R 与 K</button>
+        <div class="row miFocal">
+          <div>
+            <label for="miF1">近焦距 f₁ <small>mm</small></label>
+            <div class="box">
+              <button data-nudge="near" data-sign="-1" aria-label="减小近焦距 f1"><i data-i="minus"></i></button>
+              <input id="miF1" data-mi="near" type="number" min="0.01" max="1000000" step="any" inputmode="decimal" title="从反射镜理论顶点到第一焦点 F₁ 的距离">
+              <button data-nudge="near" data-sign="1" aria-label="增大近焦距 f1"><i data-i="plus"></i></button>
+            </div>
+          </div>
+          <div>
+            <label for="miF2">远焦距 f₂ <small>mm</small></label>
+            <div class="box">
+              <button data-nudge="far" data-sign="-1" aria-label="减小远焦距 f2"><i data-i="minus"></i></button>
+              <input id="miF2" data-mi="far" type="number" min="0.01" max="1000000" step="any" inputmode="decimal" title="从反射镜理论顶点到第二焦点 F₂ 的距离">
+              <button data-nudge="far" data-sign="1" aria-label="增大远焦距 f2"><i data-i="plus"></i></button>
+            </div>
+          </div>
         </div>
-        <div class="row" data-mifields="foci"><label>顶点至 F₁<span class="box"><input data-mi="near" type="number" step="any"><em>mm</em></span></label><label>顶点至 F₂<span class="box"><input data-mi="far" type="number" step="any"><em>mm</em></span></label></div>
-        <div class="row" data-mifields="conic"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"><em></em></span></label></div>
+        <div class="row"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"></span></label></div>
         <div class="row"><label>镜口直径 D<span class="box"><input data-mi="diameter" type="number" step="any"><em>mm</em></span></label><label>顶孔直径 d<span class="box"><input data-mi="hole" type="number" step="any"><em>mm</em></span></label></div>
         <div class="row"><label>轴向厚度 t<span class="box"><input data-mi="thickness" type="number" step="any"><em>mm</em></span></label><label>反射率 ρ<span class="box"><input data-mi="rho" type="number" step="any"><em>%</em></span></label></div>
       </div>
@@ -2449,7 +2493,7 @@ function initXenon({modal,toast,storage}){
 
 return {initXenon}
 })();
-const {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}=(()=>{
+const {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}=(()=>{
 // Prolate ellipsoid, near vertex at s=0, mechanical axis from F1 to F2.
 // Lengths are mm. The attached arc's two flat bases share the F1 plane.
 
@@ -2469,6 +2513,34 @@ const mirrorSag=(m,r)=>r*r/(m.R+Math.sqrt(Math.max(0,m.R*m.R-m.g*r*r)))
 function mirrorInputs(p){
   const keys=['mode','diameter','hole','thickness','rho',...(p.mode==='foci'?['near','far']:['R','K'])]
   return Object.fromEntries(keys.map(k=>[k,p[k]]))
+}
+// Keep the two parameter pairs synchronized even while an unrelated input
+// (e.g. aperture) is invalid. Only the last edited pair is authoritative.
+function mirrorSurface(p){
+  if(p.mode==='conic'){
+    if(!(p.R>0&&p.K>-1&&p.K<0))return {}
+  }else if(!(p.near>0&&p.far>p.near))return {}
+  let {near,far}=p
+  if(p.mode==='conic'){
+    const ecc=Math.sqrt(-p.K)
+    near=p.R/(1+ecc)
+    far=p.R*(1+ecc)/(1+p.K)
+  }
+  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
+  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
+  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  return {near,far,a,b,c,e,R,K,g}
+}
+function editMirrorValue(p,key,value){
+  const mode=key==='near'||key==='far'?'foci':key==='R'||key==='K'?'conic':p.mode
+  if(mode===p.mode)return {...p,[key]:value}
+  return mirrorInputs({...p,...mirrorSurface(p),mode,[key]:value})
+}
+function adjustMirrorFocus(p,key,delta){
+  const value=p.mode==='foci'?p[key]:mirrorSurface(p)[key]
+  if(!Number.isFinite(value))return p
+  const next=Number((value+delta).toPrecision(14))
+  return editMirrorValue(p,key,next)
 }
 function solveMirror(p,lamp){
   const errs={}
@@ -2493,15 +2565,7 @@ function solveMirror(p,lamp){
   if(lamp?.shape!=='composite')errs.lamp='请选择双柱一球组合氙灯'
   else if(Object.keys(xeErrors(lamp)).length)errs.lamp='请先修正氙灯建模中的无效参数'
   if(Object.keys(errs).length)return {errs}
-  let {near,far}=p
-  if(p.mode==='conic'){
-    const ecc=Math.sqrt(-p.K)
-    near=p.R/(1+ecc)
-    far=p.R*(1+ecc)/(1+p.K)
-  }
-  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
-  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
-  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  const {near,far,a,b,c,e,R,K,g}=mirrorSurface(p)
   const ri=p.hole/2,ro=p.diameter/2
   if(near<.01-1e-12||far>1e6+1e-8||!Number.isFinite(far)||!(K<0&&K>-1))errs.R='请调整面型，使焦距在 0.01 至 1000000 mm 内'
   if(ro>=b)errs.diameter='本模型取近顶点一侧，镜口直径须小于 2b ≈ '+miFmt(2*b)+' mm'
@@ -2586,7 +2650,7 @@ function mirrorTrace(m,lamp){
   return {points,hitCount,count,intercepted,planeFraction:atPlane*m.rho/100,r80}
 }
 
-return {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}
+return {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}
 })();
 const {mirrorSTEP}=(()=>{
 // Analytic AP214 B-rep in world coordinates. The mirror is an annulus
@@ -2897,8 +2961,8 @@ function initMirror({modal,toast,storage,lamp}){
     const messages=spot?['击中镜面 '+trace.hitCount+' 条','到达焦面 '+trace.points.length+' 条','反射率 '+fmt(m.rho)+'%']:
       align?['左端面中心与 F₁ 重合','球心沿 '+m.axis+' 偏移 '+fmt(arcOffset(source.arc))+' mm']:
       solid?['旋转椭球面','轴向厚度 '+fmt(m.thickness)+' mm','镜口朝 '+m.axis]:
-      ['双柱一球','F₁ 发出 → F₂ 会聚','近轴放大率 |M| = '+fmt(m.mag)]
-    $('miStatus').innerHTML=messages.map((s,i)=>'<span><i>'+icon((spot?['mirror','points','pulse']:align?['locate','sphere']:solid?['cube','ruler','locate']:['arc','mirror','ruler'])[i])+'</i>'+s+'</span>').join('')
+      ['顶点至 F₁  '+fmt(m.near)+' mm','顶点至 F₂  '+fmt(m.far)+' mm','近轴放大率 |M| = '+fmt(m.mag)]
+    $('miStatus').innerHTML=messages.map((s,i)=>'<span><i>'+icon((spot?['mirror','points','pulse']:align?['locate','sphere']:solid?['cube','ruler','locate']:['locate','locate','ruler'])[i])+'</i>'+s+'</span>').join('')
     draw()
   }
   function refresh(){
@@ -2906,6 +2970,22 @@ function initMirror({modal,toast,storage,lamp}){
     const result=solveMirror(p,source)
     m=result.m;trace=null
     const errs=result.errs
+    const surface=m||mirrorSurface(p)
+    // Preserve the typed text and caret in the input pair being edited.
+    for(const el of fields){
+      const key=el.dataset.mi
+      if(key in p)el.title=titles.get(el)
+      else{
+        const v=surface[key]
+        el.value=Number.isFinite(v)?miFmt(v,key==='near'||key==='far'?7:9):''
+        el.title=Number.isFinite(v)?'自动换算，输入可修改 · '+fmt(v,14):''
+      }
+    }
+    for(const b of nudges){
+      const key=b.dataset.nudge
+      const value=p.mode==='foci'?p[key]:surface[key]
+      b.disabled=!Number.isFinite(value)
+    }
     for(const el of all('[data-mi]'))el.setAttribute('aria-invalid',String(!!errs[el.dataset.mi]))
     $('miError').hidden=!!m;canvas.hidden=!m
     $('miError').textContent=Object.values(errs).join('\n')
@@ -2917,25 +2997,34 @@ function initMirror({modal,toast,storage,lamp}){
     if(m)try{localStorage.setItem(storage,JSON.stringify(mirrorInputs(p)))}catch{}
     render()
   }
+  const fields=all('[data-mi]'),nudges=all('[data-nudge]')
+  const titles=new Map(fields.map(el=>[el,el.title]))
   function sync(){
-    for(const el of all('[data-mi]')){
+    for(const el of fields){
       const value=p[el.dataset.mi]
       el.value=Number.isFinite(value)?miFmt(value,14):''
     }
-    for(const row of all('[data-mifields]'))row.hidden=row.dataset.mifields!==p.mode
-    for(const b of all('[data-mimode]'))press(b,b.dataset.mimode===p.mode)
     refresh()
   }
-  for(const el of all('[data-mi]'))el.oninput=()=>{
-    p[el.dataset.mi]=el.valueAsNumber
-    refresh()
-  }
-  for(const b of all('[data-mimode]'))b.onclick=()=>{
-    const mode=b.dataset.mimode
-    if(mode===p.mode)return
-    if(!m){toast('请先修正输入参数，再切换定义方式');return}
-    p=mirrorInputs({...m,mode})
+  function stepFocus(key,sign){
+    const next=adjustMirrorFocus(p,key,sign*Number($('miStep').value))
+    if(next===p)return
+    if(next[key]<.01||next[key]>1e6){toast('焦距应在 0.01 至 1000000 mm 之间');return}
+    p=next
     sync()
+  }
+  for(const b of nudges)b.onclick=()=>stepFocus(b.dataset.nudge,Number(b.dataset.sign))
+  for(const el of fields){
+    const key=el.dataset.mi
+    el.oninput=()=>{
+      p=editMirrorValue(p,key,el.valueAsNumber)
+      refresh()
+    }
+    if(key==='near'||key==='far')el.onkeydown=e=>{
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return
+      e.preventDefault()
+      stepFocus(key,e.key==='ArrowUp'?1:-1)
+    }
   }
   for(const b of all('[data-miview]'))b.onclick=()=>{view=b.dataset.miview;render()}
   canvas.onpointerdown=e=>{
@@ -2975,7 +3064,7 @@ function initMirror({modal,toast,storage,lamp}){
     }
   }
   $('miReset').onclick=()=>modal('重置椭球镜','<p>恢复示例镜面、厚度和反射率，保留当前氙灯坐标、尺寸和切趾数据。</p>','确认重置',()=>{
-    p={...mirrorDefaults};view='section';sync()
+    p={...mirrorDefaults};$('miStep').value='1';view='section';sync()
   })
   $('miLoad').onclick=()=>$('miFile').click()
   $('miFile').onchange=async e=>{
@@ -2990,6 +3079,7 @@ function initMirror({modal,toast,storage,lamp}){
     }catch(error){toast(error instanceof SyntaxError?'文件不是有效的 JSON':'导入失败，'+error.message)}
   }
   const help='<h3>先定位氙灯，再设置反射镜</h3><p>共用的左端面中心固定在 F₁。选择“位置与轴向”设置全局坐标，或在“氙灯建模”里编辑双柱一球、功率比和角度切趾。若原光源为单体，镜面页使用同位置的双柱一球副本，点击“编辑氙灯”切换为组合模型。</p>'+
+    '<h3>调节近焦距与远焦距</h3><p>直接输入 f₁、f₂，或用加减按钮和键盘上下键按步长微调。两个焦距都从理论顶点起算，必须满足 0 &lt; f₁ &lt; f₂。改变 f₁ 时镜体随动，改变 f₂ 时第二焦点移动。第一焦点始终锁定在双柱左端面中心。也可编辑 R、K 反算两焦距，最后编辑的一组用作设计输入。</p>'+
     '<h3>面型约定</h3><p>从镜面理论顶点 V 沿灯轴到 F₁、F₂ 的距离分别为 f₁ 和 f₂，开孔后仍沿用这个顶点。V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w，w 为阴极指向阳极的单位向量。左侧指局部光轴的起点。</p>'+
     '<p>a = (f₁ + f₂)/2，b² = f₁ f₂，e = (f₂ − f₁)/(f₂ + f₁)，R = b²/a，K = −e²。镜面满足 r² = 2Rz − (1 + K)z²，z 从 V 起算。仅取近顶点到赤道前的部分，镜口直径小于 2b，顶孔直径可设为 0。背面由正面逆灯轴平移 t 得到。</p>'+
     '<h3>参数与估算的范围</h3><p>初始焦距 20、680 mm，镜口 150 mm、顶孔 45 mm、轴向厚度 3 mm、反射率 86% 均为可改示例。请按实物尺寸和波段更新。收集立体角按 F₁ 处的几何视角计算，不能直接用作配光效率。</p>'+
