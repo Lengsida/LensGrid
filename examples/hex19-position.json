@@ -1,0 +1,218 @@
+{
+  "schema": "LensGrid/1",
+  "calculation": "paraxial_thick_lens_in_air",
+  "ray_traced": false,
+  "units": {
+    "length": "mm",
+    "angle": "deg",
+    "power": "mm^-1",
+    "index": "dimensionless"
+  },
+  "convention": "centers_mm are global front vertices in mm. Rotate locally about +Z, then translate to the specified datum. Do not add the offset twice. Light +Z. Positive R means center at larger Z. Null radius means plane. Rotation CCW in XY. Dimensions before rotation. Only inputs are read on import.",
+  "inputs": {
+    "posX": 10,
+    "posY": -5,
+    "posZ": 600,
+    "shape": "hex",
+    "layout": "honeycomb",
+    "count": 19,
+    "columns": 5,
+    "width": 5.4,
+    "height": 4,
+    "gap": 0.1,
+    "rotation": 90,
+    "r1": 10.8,
+    "r2": null,
+    "flat1": false,
+    "flat2": true,
+    "t": 2,
+    "n": 1.5,
+    "mode": "radius",
+    "focus": 21.6,
+    "fNumber": 4
+  },
+  "placement": {
+    "frame": "LightTools XYZ",
+    "reference": "front_vertex_plane",
+    "x_mm": 10,
+    "y_mm": -5,
+    "z_mm": 600,
+    "front_vertex_z_mm": 600,
+    "back_vertex_z_mm": 602
+  },
+  "master": {
+    "shape": "hex",
+    "width_mm": 5.4,
+    "height_mm": 6.235382907247959,
+    "aperture_D_mm": 5.4,
+    "outline_offsets_rotated_mm": [
+      [
+        -3.1176914536239795,
+        0
+      ],
+      [
+        -1.5588457268119897,
+        -2.7
+      ],
+      [
+        1.5588457268119897,
+        -2.7
+      ],
+      [
+        3.1176914536239795,
+        0
+      ],
+      [
+        1.5588457268119897,
+        2.7
+      ],
+      [
+        -1.5588457268119897,
+        2.7
+      ]
+    ],
+    "front_radius_mm": 10.8,
+    "back_radius_mm": null,
+    "center_thickness_mm": 2,
+    "refractive_index": 1.5,
+    "front_sag_mm": 0.45978723623154855,
+    "back_sag_mm": 0,
+    "outer_edge_thickness_mm": 1.5402127637684515
+  },
+  "paraxial": {
+    "efl_mm": 21.6,
+    "bfl_mm": 20.266666666666666,
+    "f_number": 4,
+    "D_over_f": 0.25,
+    "power_per_mm": 0.046296296296296294
+  },
+  "array": {
+    "layout": "honeycomb",
+    "columns": null,
+    "count": 19,
+    "rotation_deg": 90,
+    "gap_mm": 0.1,
+    "pitch_x_mm": 5.5,
+    "row_spacing_mm": 4.763139720814412,
+    "span_x_mm": 25.28794179050561,
+    "span_y_mm": 27.4,
+    "origin_envelope_diameter_mm": 27.5768018450291,
+    "clear_area_mm2": 479.81271471273044,
+    "centers_mm": [
+      {
+        "id": 1,
+        "x": 10,
+        "y": -5,
+        "z": 600
+      },
+      {
+        "id": 2,
+        "x": 10,
+        "y": 0.5,
+        "z": 600
+      },
+      {
+        "id": 3,
+        "x": 5.236860279185588,
+        "y": -2.25,
+        "z": 600
+      },
+      {
+        "id": 4,
+        "x": 5.236860279185588,
+        "y": -7.75,
+        "z": 600
+      },
+      {
+        "id": 5,
+        "x": 10,
+        "y": -10.5,
+        "z": 600
+      },
+      {
+        "id": 6,
+        "x": 14.763139720814412,
+        "y": -7.75,
+        "z": 600
+      },
+      {
+        "id": 7,
+        "x": 14.763139720814412,
+        "y": -2.25,
+        "z": 600
+      },
+      {
+        "id": 8,
+        "x": 10,
+        "y": 6,
+        "z": 600
+      },
+      {
+        "id": 9,
+        "x": 5.236860279185588,
+        "y": 3.25,
+        "z": 600
+      },
+      {
+        "id": 10,
+        "x": 0.4737205583711752,
+        "y": 0.5,
+        "z": 600
+      },
+      {
+        "id": 11,
+        "x": 0.4737205583711752,
+        "y": -5,
+        "z": 600
+      },
+      {
+        "id": 12,
+        "x": 0.4737205583711752,
+        "y": -10.5,
+        "z": 600
+      },
+      {
+        "id": 13,
+        "x": 5.236860279185588,
+        "y": -13.25,
+        "z": 600
+      },
+      {
+        "id": 14,
+        "x": 10,
+        "y": -16,
+        "z": 600
+      },
+      {
+        "id": 15,
+        "x": 14.763139720814412,
+        "y": -13.25,
+        "z": 600
+      },
+      {
+        "id": 16,
+        "x": 19.526279441628823,
+        "y": -10.5,
+        "z": 600
+      },
+      {
+        "id": 17,
+        "x": 19.526279441628823,
+        "y": -5,
+        "z": 600
+      },
+      {
+        "id": 18,
+        "x": 19.526279441628823,
+        "y": 0.5,
+        "z": 600
+      },
+      {
+        "id": 19,
+        "x": 14.763139720814412,
+        "y": 3.25,
+        "z": 600
+      }
+    ]
+  }
+}

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LensGrid · 光学积分器与氙灯建模</title>
+<meta name="description" content="光学积分器阵列设计和氙灯等效光源建模，导出 LightTools 建模数据。">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="siteHead"><div class="top">
+  <div class="identity"><img src="./logo.svg" alt="" width="38" height="40"><strong>LensGrid</strong><span id="edition" hidden>离线版</span></div>
+  <div class="categories" role="navigation" aria-label="建模分类">
+    <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
+    <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
+  </div>
+  <div class="actions" id="lensActions">
+    <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare hint" id="reset" aria-label="重置参数"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline hint" id="load" aria-label="导入 JSON"><i data-i="upload"></i><span>导入</span></button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="exportWrap">
+      <button class="primary" id="export" aria-haspopup="true" aria-expanded="false"><i data-i="download"></i><span>导出<span class="long">参数</span></span><i class="small" data-i="chevron"></i></button>
+      <div class="menu" id="formats" hidden>
+        <button id="ltb"><i data-i="lens"></i><span><strong>LightTools 宏 (.ltb)</strong><small>单片或完整阵列 · 待 LT 9.0 实测</small></span></button>
+        <button id="csv"><i data-i="sheet"></i><span><strong>导出 CSV</strong><small>每行一个单元，含坐标和面型参数</small></span></button>
+        <button id="json"><i data-i="code"></i><span><strong>导出 JSON</strong><small>完整设计，可重新导入</small></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="actions" id="xeActions" hidden>
+    <button class="bare" id="xeHelp" aria-label="氙灯使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare" id="xeReset" aria-label="重置氙灯参数"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline" id="xeLoad" aria-label="导入氙灯 JSON 或角度切趾文件" title="导入氙灯 JSON 或角度切趾 TXT、CSV"><i data-i="upload"></i><span>导入</span></button>
+    <input id="xeFile" type="file" accept=".json,.txt,.csv,.dat,.apd,application/json,text/plain,text/csv" hidden>
+    <button class="primary" id="xeGenerate" aria-haspopup="dialog"><i data-i="download"></i>生成光源</button>
+  </div>
+</div></header>
+<main id="lensPage">
+  <aside id="inputs">
+    <button id="mobileResult" aria-label="返回图形预览"><span id="mobileInfo"></span><strong>查看预览</strong></button>
+    <div id="panelSwitch" class="segments" role="group" aria-label="选择参数面板">
+      <button data-panel="arrayPanel" aria-controls="arrayPanel" aria-pressed="true"><i data-i="layers"></i>阵列参数</button>
+      <button data-panel="lensPanel" aria-controls="lensPanel" aria-pressed="false"><i data-i="lens"></i>母透镜参数</button>
+    </div>
+    <section class="card panel" id="arrayPanel">
+      <div class="heading"><h2><i data-i="layers"></i>阵列参数</h2><button class="fold" aria-label="收起阵列参数" aria-controls="arrayFields" aria-expanded="true"><i data-i="chevron"></i></button></div>
+      <div class="fields" id="arrayFields">
+        <div><div class="caption">子透镜形状</div>
+          <div class="shapes" role="group" aria-label="子透镜形状">
+            <button data-shape="hex"><i data-i="hex"></i>六边形</button>
+            <button data-shape="circle"><i data-i="circle"></i>圆形</button>
+            <button data-shape="rect"><i data-i="rect"></i>矩形</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>阵列布局<span class="box select"><select id="layout"><option value="honeycomb">蜂窝阵列</option><option value="matrix">矩形阵列</option></select><i data-i="chevron"></i></span></label>
+          <div><label for="count">单元数量</label><div class="box counter"><button id="less" aria-label="减少单元"><i data-i="minus"></i></button><input id="count" type="number" min="1" max="2500" step="1" inputmode="numeric"><button id="more" aria-label="增加单元"><i data-i="plus"></i></button></div></div>
+        </div>
+        <div class="row">
+          <label><span id="widthLabel">对边距 D</span><span class="box"><input id="width" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="heightWrap" hidden>高度 H<span class="box"><input id="height" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label>单元间隙 g<span class="box"><input id="gap" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="colWrap" hidden>每行列数<span class="box"><input id="columns" type="number" min="1" max="2500" step="1" inputmode="numeric"></span></label>
+        </div>
+        <div class="rotate"><label for="rotation">旋转角度</label><input type="range" min="-180" max="180" id="rotate" aria-label="旋转角度滑块"><span class="box"><input id="rotation" type="number" min="-360" max="360" step="any" aria-label="旋转角度数值"><em>°</em></span></div>
+        <button class="positionBtn" id="place" aria-haspopup="dialog"><i data-i="locate"></i><span>LightTools 位置</span><small id="positionText"></small><i data-i="chevron"></i></button>
+        <div class="errors" id="arrayErrors" role="alert" hidden></div>
+      </div>
+    </section>
+    <section class="card panel" id="lensPanel">
+      <div class="heading"><h2><i data-i="lens"></i>母透镜参数</h2><button class="fold" aria-label="收起母透镜参数" aria-controls="lensFields" aria-expanded="true"><i data-i="chevron"></i></button></div>
+      <div class="fields" id="lensFields">
+        <div><div class="caption">设计方式</div>
+        <div class="segments" role="group" aria-label="设计方式">
+          <button data-mode="radius">曲率半径</button><button data-mode="focus">焦距</button><button data-mode="aperture">相对孔径</button>
+        </div></div>
+        <div class="row" id="targetRow" hidden>
+          <label id="focusWrap" hidden>目标焦距 f′<span class="box"><input id="focus" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="apertureWrap" hidden>相对孔径 D/f′<span class="box"><em>1 :</em><input id="fNumber" type="number" step="any" inputmode="decimal"></span></label>
+          <div id="method" class="micro"></div>
+        </div>
+        <div class="row radii">
+          <div><div class="between"><label for="r1">前表面 R₁</label><label class="check"><input id="flat1" type="checkbox">平面</label></div><span class="box"><input id="r1" type="text" autocomplete="off" spellcheck="false"><em>mm</em></span></div>
+          <div><div class="between"><label for="r2">后表面 R₂</label><label class="check"><input id="flat2" type="checkbox">平面</label></div><span class="box"><input id="r2" type="text" autocomplete="off" spellcheck="false"><em>mm</em></span></div>
+        </div>
+        <div class="row">
+          <label>中心厚度 t<span class="box"><input id="t" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label>折射率 n<span class="box"><input id="n" type="number" step="any" inputmode="decimal"></span></label>
+        </div>
+        <div class="errors" id="lensErrors" role="alert" hidden></div>
+        <div class="valid" id="valid"><i data-i="check"></i><span>参数校验通过</span></div>
+      </div>
+    </section>
+  </aside>
+  <div id="workspace">
+    <section id="preview" class="card">
+      <div class="viewHead">
+        <nav aria-label="设计视图">
+          <button data-view="array" aria-pressed="true"><i data-i="cells"></i>阵列视图</button>
+          <button data-view="section" aria-pressed="false"><i data-i="section"></i>透镜剖面</button>
+          <button data-view="table" aria-pressed="false"><i data-i="table"></i>坐标表</button>
+        </nav>
+        <div class="tools">
+          <button id="numbers" class="hint" aria-label="显示编号" aria-pressed="false"><i data-i="hash"></i></button>
+          <button id="dims" class="hint" aria-label="尺寸标注" aria-pressed="true"><i data-i="ruler"></i></button>
+          <button id="grid" class="hint" aria-label="显示网格" aria-pressed="true"><i data-i="grid"></i></button>
+          <b class="separator"></b>
+          <button id="expand" class="hint" aria-label="全屏预览" aria-pressed="false"><i data-i="expand"></i></button>
+        </div>
+      </div>
+      <div class="stage">
+        <div id="drawing">
+          <svg id="plot" role="img" aria-label="光学积分器阵列图" tabindex="0" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="zoom">
+            <button id="minus" aria-label="缩小"><i data-i="minus"></i></button>
+            <button id="zoomLabel" aria-label="复位缩放">100%</button>
+            <button id="plus" aria-label="放大"><i data-i="plus"></i></button>
+            <b class="separator"></b>
+            <button id="fit" aria-label="适应窗口" title="适应窗口"><i data-i="fit"></i></button>
+          </div>
+        </div>
+        <div id="tableWrap" hidden></div>
+        <div id="empty" hidden></div>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+    <section class="card results" id="results">
+      <div class="heading"><h2><i data-i="calculator"></i>一阶光学参数</h2><span class="tag">理论计算</span><button class="formula" id="formula"><i data-i="info"></i>计算说明</button></div>
+      <div id="metrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span>基于空气中的厚透镜近轴公式，未进行 LightTools 光线追迹。</span></div>
+    </section>
+  </div>
+</main>
+<main id="xePage" hidden>
+  <aside id="xeInputs">
+    <button id="xeReturn" class="outline"><i data-i="lamp"></i>查看光源预览</button>
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="lamp"></i>发光区</h2><span class="xeHint" id="xeKind">均匀体光源</span></div>
+      <div class="fields">
+        <div class="shapes" role="group" aria-label="发光区形状">
+          <button data-geometry="composite"><i data-i="arc"></i>双柱一球</button>
+          <button data-geometry="sphere"><i data-i="sphere"></i>球体</button>
+          <button data-geometry="ellipsoid"><i data-i="oval"></i>椭球</button>
+          <button data-geometry="cylinder"><i data-i="tube"></i>圆柱</button>
+        </div>
+        <button class="positionBtn" id="arcEdit" aria-haspopup="dialog" hidden><i data-i="arc"></i>尺寸与功率比<small id="arcRatio"></small><i data-i="chevron"></i></button>
+        <div class="row" id="xeSingleSize">
+          <label>直径 D<span class="box"><input id="xeDiameter" data-xe="diameter" type="number" step="any"><em>mm</em></span></label>
+          <label>轴向长度 L<span class="box"><input id="xeLength" data-xe="length" type="number" step="any"><em>mm</em></span></label>
+        </div>
+        <div class="row">
+          <label><span id="xeAxisLabel">灯轴方向</span><span class="box select"><select id="xeAxis" data-xe="axis"><option>+Z</option><option>-Z</option><option>+Y</option><option>-Y</option><option>+X</option><option>-X</option></select><i data-i="chevron"></i></span></label>
+          <label>额定电功率<span class="box"><input id="xeElectrical" data-xe="electrical" type="number" step="any" placeholder="选填"><em>W</em></span></label>
+        </div>
+        <div class="row origin">
+          <label><span class="xeOrigin">中心</span> X<span class="box"><input id="xeX" data-xe="x" type="number" step="any"><em>mm</em></span></label>
+          <label><span class="xeOrigin">中心</span> Y<span class="box"><input id="xeY" data-xe="y" type="number" step="any"><em>mm</em></span></label>
+          <label><span class="xeOrigin">中心</span> Z<span class="box"><input id="xeZ" data-xe="z" type="number" step="any"><em>mm</em></span></label>
+        </div>
+      </div>
+    </section>
+    <section class="panel card" id="xeRadiation">
+      <div class="heading"><h2><i data-i="pulse"></i>辐射与采样</h2><button class="formula" id="xeInfo"><i data-i="info"></i>参数说明</button></div>
+      <div class="fields">
+        <div class="row">
+          <label>总辐射功率<span class="box"><input id="xeFlux" data-xe="flux" type="number" step="any" placeholder="归一化 1"><em>W</em></span></label>
+          <label>光线数量<span class="box"><input id="xeCount" data-xe="count" type="number" step="1" min="1" max="500000"><em>条</em></span></label>
+        </div>
+        <button class="positionBtn" id="xeAngle" aria-haspopup="dialog"><i data-i="polar"></i>角度切趾<small id="xeAngleText"></small><i data-i="chevron"></i></button>
+        <button class="positionBtn" id="xeSpectrum" aria-haspopup="dialog"><i data-i="pulse"></i>光谱设置<small id="xeWaveText"></small><i data-i="chevron"></i></button>
+      </div>
+    </section>
+  </aside>
+  <div id="xeWork">
+    <section id="xePreview" class="card">
+      <div class="viewHead">
+        <nav aria-label="光源视图">
+          <button data-plot="volume" aria-pressed="true"><i data-i="oval"></i>发光区</button>
+          <button data-plot="angle" aria-pressed="false"><i data-i="polar"></i>角度分布</button>
+          <button data-plot="spectrum" aria-pressed="false"><i data-i="pulse"></i>光谱</button>
+          <button data-plot="rays" aria-pressed="false"><i data-i="table"></i>光线数据</button>
+        </nav>
+        <div class="tools">
+          <button id="xeEditAngle" hidden>设置切趾</button>
+          <button class="hint" id="xeSamples" aria-label="显示起点采样" aria-pressed="true"><i data-i="points"></i></button>
+          <button class="hint" id="xeExpand" aria-label="全屏光源预览" aria-pressed="false"><i data-i="expand"></i></button>
+        </div>
+      </div>
+      <div class="stage">
+        <svg id="xeSvg" role="img" aria-label="氙灯光源示意图" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="xeTable" hidden></div>
+        <div id="xeError" class="errors" role="alert" hidden></div>
+      </div>
+      <div class="status" id="xeStatus"></div>
+    </section>
+    <section class="card results">
+      <div class="heading"><h2><i data-i="calculator"></i>光源参数</h2><span class="tag" id="xeBadge">等效模型</span><button class="formula" id="xeGuide"><i data-i="book"></i>导入说明</button></div>
+      <div id="xeMetrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span id="xeNote"></span></div>
+    </section>
+  </div>
+</main>
+<dialog id="arcDialog" aria-labelledby="arcTitle">
+  <div class="dialogTop"><h2 id="arcTitle">双柱一球 · 尺寸与功率比</h2><button id="arcClose" aria-label="关闭组合参数"><i data-i="x"></i></button></div>
+  <div class="placeBody">
+    <div class="arcHead">
+      <label>极间距 L<span class="box"><input data-arc="gap" type="number" step="any"><em>mm</em></span></label>
+      <div>阴极斑球心距阴极 <b id="arcOffset"></b><br>两圆柱共用阴极点作为底面圆心</div>
+    </div>
+    <div class="arcGrid">
+      <span>子光源</span><span>半径 mm</span><span>高度 mm</span><span>功率比</span><span>功率占比</span>
+      <b>阴极斑<small>球体</small></b>
+      <span class="box"><input data-arc="spotR" aria-label="阴极斑半径" type="number" step="any"></span><span>—</span>
+      <span class="box"><input data-arc="spotP" aria-label="阴极斑功率比" type="number" step="any"></span><strong id="spotShare"></strong>
+      <b>核心区<small>小圆柱</small></b>
+      <span class="box"><input data-arc="coreR" aria-label="小圆柱半径" type="number" step="any"></span>
+      <span class="box"><input data-arc="coreH" aria-label="小圆柱高度" type="number" step="any"></span>
+      <span class="box"><input data-arc="coreP" aria-label="核心区功率比" type="number" step="any"></span><strong id="coreShare"></strong>
+      <b>非核心区<small>大圆柱</small></b>
+      <span class="box"><input data-arc="outerR" aria-label="大圆柱半径" type="number" step="any"></span>
+      <span class="box"><input data-arc="outerH" aria-label="大圆柱高度" type="number" step="any"></span>
+      <span class="box"><input data-arc="outerP" aria-label="非核心区功率比" type="number" step="any"></span><strong id="outerShare"></strong>
+    </div>
+    <div id="arcError" class="errors" role="alert" hidden></div>
+    <div id="arcReadout" class="meshExport" aria-live="polite"></div>
+    <p>球心位于轴向 0.07 L 处。功率比独立设置，修改尺寸时保持不变。三个发光表面共用当前角度分布，0° 指向阴极。</p>
+    <p class="arcCite">参考朱新新等《弧光灯热流标定系统光源的仿真设计》第 2 节、图 2。论文参数仅供起算，请按实际灯型校准。</p>
+  </div>
+  <div class="placeActions"><button id="arcReset">恢复论文参数</button><button class="outline" id="arcCancel">取消</button><button class="primary" id="arcApply">应用并预览</button></div>
+</dialog>
+<dialog id="xeCurve" aria-labelledby="xeCurveTitle">
+  <div class="dialogTop"><h2 id="xeCurveTitle"></h2><button id="xeClose" aria-label="关闭曲线设置"><i data-i="x"></i></button></div>
+  <div class="placeBody">
+    <div class="segments" role="group" aria-label="分布模式"><button id="xeSimple"></button><button id="xeCustom"></button></div>
+    <p id="xeCurveHint"></p>
+    <label id="xeMono">波长 λ<span class="box"><input id="xeLambda" type="number" step="any"><em>nm</em></span></label>
+    <div id="xeData">
+      <div class="between" id="xeFileLine">
+        <button id="xeUpload"><i data-i="upload"></i><span id="xeUploadLabel">选择文件</span></button>
+        <span id="xeFilename"></span>
+        <button id="xeUseSample">载入样例</button>
+      </div>
+      <label for="xeRows" id="xeFormat"></label>
+      <input id="xeInputCSV" type="file" accept=".csv,.txt,.dat,.apd,text/csv,text/plain" hidden>
+      <textarea id="xeRows" rows="6" spellcheck="false" placeholder="粘贴两列数据，或读取本地 CSV"></textarea>
+      <div id="xeMeshOptions" class="row" hidden>
+        <label>文件行序<span class="box select"><select id="xeOrder">
+          <option value="descending">大角度 → 小角度</option><option value="ascending">小角度 → 大角度</option>
+        </select><i data-i="chevron"></i></span></label>
+        <label>角度划分<span class="box select"><select id="xeMode">
+          <option value="bins">等宽分格</option><option value="nodes">包含两端点</option>
+        </select><i data-i="chevron"></i></span></label>
+      </div>
+      <div id="xeReadout" aria-live="polite" hidden></div>
+      <div class="micro" id="xeInputHint"></div>
+    </div>
+    <div id="xeCurveError" role="alert" class="errors" hidden></div>
+  </div>
+  <div class="placeActions"><button class="outline" id="xeCancel">取消</button><button class="primary" id="xeApply">应用并预览</button></div>
+</dialog>
+
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="dialogContent"></div><div id="dialogActions"></div></dialog>
+<dialog id="placementDialog" aria-labelledby="positionHeading">
+  <form id="positionForm" novalidate>
+    <div class="dialogTop"><h2 id="positionHeading"><i data-i="locate"></i>LightTools 位置</h2><button type="button" id="placeClose" aria-label="关闭位置设置"><i data-i="x"></i></button></div>
+    <div class="placeBody">
+      <div class="between"><strong>全局坐标 · mm</strong><button type="button" id="placeReset"><i data-i="reset"></i>回到原点</button></div>
+      <div class="xyz">
+        <label>X<span class="box"><input id="posX" type="text" autocomplete="off" aria-label="全局 X" required></span></label>
+        <label>Y<span class="box"><input id="posY" type="text" autocomplete="off" aria-label="全局 Y" required></span></label>
+        <label>Z · 前顶点<span class="box"><input id="posZ" type="text" autocomplete="off" aria-label="前顶点 Z" required></span></label>
+      </div>
+      <div id="placeError" role="alert" class="errors" hidden></div>
+      <div class="positionSummary" aria-live="polite">
+        <div><span>前顶点 Z</span><b id="frontValue"></b></div>
+        <div><span>中心厚度 t</span><b id="thickValue"></b></div>
+        <div><span>后顶点 Z</span><b id="rearValue"></b></div>
+      </div>
+      <p id="originHint"></p>
+      <p>光沿 +Z 传播，后顶点 Z = 前顶点 Z + 中心厚度。视图保持居中，坐标表和导出文件使用全局坐标。</p>
+    </div>
+    <div class="placeActions"><button type="button" class="outline" id="placeCancel">取消</button><button class="primary" id="placeApply" type="submit">应用位置</button></div>
+  </form>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

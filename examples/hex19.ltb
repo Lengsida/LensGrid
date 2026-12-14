@@ -1,0 +1,184 @@
+REM LensGrid - mm, +Z, new empty model. LT9 runtime unverified.
+REM R1=10.8 R2=plane n_reference=1.5
+REM Material must be verified in the installed catalog.
+REM World XYZ in mm. Front vertex plane; X=0 Y=0 Z=0
+BASEZ = 0
+NUNIT = 19
+SHAPE = 3
+THICKNESS = 2
+BUILDRADIUS = 3.118003222769
+ZFRONTEDGE = BASEZ + (0.459881243293)
+ZREAREDGE = BASEZ + (2)
+GLASS$ = ""
+NVERT = 6
+DIM VX(6)
+DIM VY(6)
+DIM PX(19)
+DIM PY(19)
+VX(1) = 0
+VY(1) = 3.117691453624
+VX(2) = -2.7
+VY(2) = 1.558845726812
+VX(3) = -2.7
+VY(3) = -1.558845726812
+VX(4) = 0
+VY(4) = -3.117691453624
+VX(5) = 2.7
+VY(5) = -1.558845726812
+VX(6) = 2.7
+VY(6) = 1.558845726812
+PX(1) = 0
+PY(1) = 0
+PX(2) = 5.5
+PY(2) = 0
+PX(3) = 2.75
+PY(3) = 4.763139720814
+PX(4) = -2.75
+PY(4) = 4.763139720814
+PX(5) = -5.5
+PY(5) = 0
+PX(6) = -2.75
+PY(6) = -4.763139720814
+PX(7) = 2.75
+PY(7) = -4.763139720814
+PX(8) = 11
+PY(8) = 0
+PX(9) = 8.25
+PY(9) = 4.763139720814
+PX(10) = 5.5
+PY(10) = 9.526279441629
+PX(11) = 0
+PY(11) = 9.526279441629
+PX(12) = -5.5
+PY(12) = 9.526279441629
+PX(13) = -8.25
+PY(13) = 4.763139720814
+PX(14) = -11
+PY(14) = 0
+PX(15) = -8.25
+PY(15) = -4.763139720814
+PX(16) = -5.5
+PY(16) = -9.526279441629
+PX(17) = 0
+PY(17) = -9.526279441629
+PX(18) = 5.5
+PY(18) = -9.526279441629
+PX(19) = 8.25
+PY(19) = -4.763139720814
+SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+SolidKey$ = LTLISTNEXT$(SolidList$)
+IF SolidKey$ <> "" THEN
+    PRINT "ERROR: use a NEW EMPTY model; existing solids found."
+    END
+END IF
+STATUS = LTCMD("\V3D")
+IF STATUS <> 0 THEN
+    PRINT "ERROR: cannot activate 3D view. Status="; STATUS
+    END
+END IF
+
+FOR ICELL = 1 TO NUNIT
+    CX = PX(ICELL)
+    CY = PY(ICELL)
+    CZ = BASEZ
+    REM Front vertex, front rim, rear rim, rear vertex, axis direction.
+    CMD$ = "Sketch4PtLens " + LTCOORD3$(CX, CY, CZ)
+    CMD$ = CMD$ + " " + LTCOORD3$(CX, CY + BUILDRADIUS, ZFRONTEDGE)
+    CMD$ = CMD$ + " " + LTCOORD3$(CX, CY + BUILDRADIUS, ZREAREDGE)
+    CMD$ = CMD$ + " " + LTCOORD3$(CX, CY, CZ + THICKNESS)
+    CMD$ = CMD$ + " " + LTCOORD3$(CX, CY, CZ + 1)
+    STATUS = LTCMD(CMD$)
+    IF STATUS <> 0 THEN
+        PRINT "ERROR: Sketch4PtLens failed. Cell="; ICELL; " Status="; STATUS
+        PRINT CMD$
+        END
+    END IF
+    NSOLID = 0
+    SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+    SolidKey$ = LTLISTNEXT$(SolidList$)
+    WHILE SolidKey$ <> ""
+        NSOLID = NSOLID + 1
+        SolidKey$ = LTLISTNEXT$(SolidList$)
+    WEND
+    IF NSOLID <> ICELL THEN
+        PRINT "ERROR: circular parent solid was not completed."
+        PRINT CMD$
+        END
+    END IF
+    LensName$ = LTDBGET$("SOLID[@Last]", "Name")
+    IF LensName$ = "" THEN
+        PRINT "ERROR: no circular parent lens was created."
+        END
+    END IF
+
+    IF SHAPE <> 1 THEN
+        REM Polygon prism extends beyond both optical surfaces.
+        PAD = 3
+        ZLOW = CZ - PAD
+        ZHIGH = CZ + THICKNESS + PAD
+        CMD$ = "ExtrudedPrism"
+        FOR IVERT = 1 TO NVERT
+            CMD$ = CMD$ + " " + LTCOORD3$(CX + VX(IVERT), CY + VY(IVERT), ZLOW)
+        NEXT IVERT
+        CMD$ = CMD$ + " " + LTCOORD3$(CX + VX(NVERT), CY + VY(NVERT), ZHIGH)
+        CMD$ = CMD$ + " " + LTCOORD3$(CX + VX(NVERT - 1), CY + VY(NVERT - 1), ZHIGH)
+        STATUS = LTCMD(CMD$)
+        IF STATUS <> 0 THEN
+            PRINT "ERROR: ExtrudedPrism failed. Cell="; ICELL; " Status="; STATUS
+            PRINT CMD$
+            PRINT "Report this command and the LT9 error text."
+            END
+        END IF
+        NSOLID = 0
+        SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+        SolidKey$ = LTLISTNEXT$(SolidList$)
+        WHILE SolidKey$ <> ""
+            NSOLID = NSOLID + 1
+            SolidKey$ = LTLISTNEXT$(SolidList$)
+        WEND
+        IF NSOLID <> ICELL + 1 THEN
+            PRINT "ERROR: polygon prism was not completed."
+            PRINT CMD$
+            END
+        END IF
+        PrismName$ = LTDBGET$("SOLID[@Last]", "Name")
+        IF PrismName$ = "" OR PrismName$ = LensName$ THEN
+            PRINT "ERROR: polygon prism was not created as a new solid."
+            END
+        END IF
+        CMD$ = "Select " + LTSTR$(LensName$) + " More " + LTSTR$(PrismName$)
+        STATUS = LTCMD(CMD$)
+        IF STATUS <> 0 THEN
+            PRINT "ERROR: selecting Boolean operands failed."
+            PRINT CMD$
+            END
+        END IF
+        STATUS = LTCMD("Intersect")
+        IF STATUS <> 0 THEN
+            PRINT "ERROR: Intersect failed. Cell="; ICELL; " Status="; STATUS
+            END
+        END IF
+    END IF
+
+    REM Expect one final solid per completed cell.
+    NSOLID = 0
+    SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+    SolidKey$ = LTLISTNEXT$(SolidList$)
+    WHILE SolidKey$ <> ""
+        NSOLID = NSOLID + 1
+        SolidKey$ = LTLISTNEXT$(SolidList$)
+    WEND
+    IF NSOLID <> ICELL THEN
+        PRINT "ERROR: unexpected solid count after cell "; ICELL
+        PRINT "Expected="; ICELL; " Actual="; NSOLID
+        PRINT "Partial geometry remains. Use a new model to retry."
+        END
+    END IF
+    PRINT "Created cell "; ICELL; " at "; CX; ", "; CY; ", "; CZ
+NEXT ICELL
+
+
+PRINT "Geometry only. Assign the correct optical material manually."
+STATUS = LTCMD("Fit")
+PRINT "Inspect dimensions and material before ray tracing."
+END
