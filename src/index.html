@@ -17,6 +17,7 @@
     <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
     <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
     <button id="goMirror" aria-controls="miPage" aria-pressed="false"><i data-i="mirror"></i>椭球反射镜</button>
+    <button id="askGPT" aria-label="问 ChatGPT" aria-haspopup="dialog" aria-controls="reviewDialog"><i data-i="ask"></i><span><span class="askPrefix">问 </span>ChatGPT</span></button>
   </div>
   <div class="actions" id="lensActions">
     <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
@@ -340,6 +341,41 @@
     <div id="xeCurveError" role="alert" class="errors" hidden></div>
   </div>
   <div class="placeActions"><button class="outline" id="xeCancel">取消</button><button class="primary" id="xeApply">应用并预览</button></div>
+</dialog>
+
+<dialog id="reviewDialog" aria-labelledby="reviewTitle">
+  <div class="dialogTop">
+    <h2 id="reviewTitle"><i data-i="ask"></i>问 ChatGPT</h2>
+    <button id="reviewClose" aria-label="关闭 ChatGPT 分析"><i data-i="x"></i></button>
+  </div>
+  <div class="reviewBody">
+    <div class="reviewOptions">
+      <label class="reviewScope">分析对象<span class="box select"><select id="reviewScope" aria-label="分析对象">
+        <option value="integrator">光学积分器</option><option value="xenon">氙灯光源</option>
+        <option value="mirror">椭球镜与组合氙灯</option><option value="all">全部模块</option>
+      </select><i data-i="chevron"></i></span></label>
+      <label class="reviewSample" hidden><input type="checkbox" id="reviewSample">附上焦面估算</label>
+    </div>
+    <div class="reviewIdeas" role="group" aria-label="问题示例">
+      <button data-idea="0">检查参数</button><button data-idea="1">优化建议</button><button data-idea="2">LightTools 建模</button>
+    </div>
+    <label for="reviewQuestion">你的问题</label>
+    <textarea id="reviewQuestion" maxlength="2000" rows="2" spellcheck="false" placeholder="输入想让 ChatGPT 分析的问题"></textarea>
+    <div class="reviewPreviewHead"><label for="reviewPreview">完整内容预览</label><button id="reviewSelect">全选文本</button></div>
+    <textarea id="reviewPreview" aria-label="问题与参数预览" readonly spellcheck="false"></textarea>
+    <div id="reviewDirect" hidden>
+      <label><input type="checkbox" id="reviewAllow">允许 ChatGPT 读取本次预览</label>
+      <p>保持面板打开，回到支持网页读取的对话，发送“请读取 LensGrid 预览并回答”。更改内容或关闭面板会取消授权。读不到时可改用复制。</p>
+    </div>
+  </div>
+  <div class="reviewFoot">
+    <p id="reviewStatus" role="status">复制后回到当前 ChatGPT 对话，粘贴并发送。无需 API 密钥。</p>
+    <div class="reviewActions">
+      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">打开 ChatGPT</a>
+      <button class="outline" id="reviewSave" aria-label="下载问题和参数 TXT"><i data-i="download"></i>TXT</button>
+      <button class="primary" id="reviewCopy"><i data-i="copy"></i>复制问题和参数</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="modal" aria-labelledby="dialogTitle"><div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="dialogContent"></div><div id="dialogActions"></div></dialog>

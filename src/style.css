@@ -746,3 +746,73 @@ body:has(.miFull){overflow:hidden}
  .categories button{font-size:.84rem}
  #miPage .tag{display:none}
 }
+
+/* Opt-in ChatGPT review */
+.categories{flex:1;min-width:0}
+.categories #askGPT{align-self:center;flex:none;gap:7px;margin:0 clamp(12px,1.5vw,24px) 0 auto;border:1px solid #baddda;background:#effaf8;color:#066960;height:var(--h);padding:0 13px;font-size:.92rem;border-radius:8px;font-weight:600}
+.categories #askGPT:hover{background:#dff5f0;border-color:#86c8bd}
+#askGPT i{width:18px;height:18px}
+#reviewDialog{width:min(635px,95%);max-width:95vw;max-height:94dvh;overflow:hidden}
+#reviewDialog[open]{display:flex;flex-direction:column}
+#reviewDialog .dialogTop{flex:none;gap:12px;padding:15px 22px}
+#reviewTitle i{color:#077769}
+#reviewClose{width:32px;height:32px;color:var(--sub)}
+#reviewClose:hover{background:#edf3fa;color:var(--blue)}
+.reviewBody{min-height:0;overflow:auto;padding:17px 22px;scrollbar-width:thin}
+.reviewOptions,.reviewScope,.reviewSample,.reviewIdeas,.reviewPreviewHead,.reviewActions,#reviewDirect label{display:flex;align-items:center;gap:9px}
+.reviewOptions,.reviewPreviewHead{justify-content:space-between;flex-wrap:wrap}
+.reviewScope .box{margin:0;height:36px}
+.reviewScope select{padding-right:32px}
+.reviewIdeas{margin:16px 0 14px;flex-wrap:wrap}
+.reviewIdeas button{font-size:.88rem;border:1px solid var(--line);padding:7px 11px;color:#415570}
+.reviewIdeas button:hover,.reviewIdeas button[aria-pressed=true]{border-color:#adc9fa;color:#1c57cd;background:#eef5ff}
+#reviewDialog textarea{width:100%;box-sizing:border-box;display:block;resize:none;border:1px solid #ccd8ea;border-radius:9px;color:#22324a;background:#fff;font-family:inherit;font-size:1rem;line-height:1.55;margin-top:6px;padding:10px 12px;scrollbar-width:thin}
+#reviewDialog textarea:focus{outline:2px solid #84b6fc;outline-offset:1px}
+#reviewDialog #reviewQuestion{min-height:74px}
+.reviewPreviewHead{margin-top:14px}
+#reviewSelect,.reviewActions a{font-size:.88rem;color:#235bcb;text-decoration:none}
+.reviewActions a:hover,#reviewSelect:hover{text-decoration:underline}
+#reviewDialog #reviewPreview{font-size:.9rem;line-height:1.65;height:clamp(142px,26dvh,265px);background:#f6f9fd;border-color:#e1e9f4;white-space:pre-wrap;overflow-wrap:anywhere}
+#reviewDirect{margin-top:15px;border-left:3px solid #198e85;padding-left:10px}
+#reviewDirect p{font-size:.845rem;color:#53667b;margin-top:5px}
+#reviewDialog input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:#087b6c}
+.reviewFoot{border-top:1px solid var(--line);padding:13px 22px 17px;flex:none;background:white}
+#reviewStatus{font-size:.88rem;color:#425773;margin-bottom:10px}
+#reviewStatus.done{color:#066b5c}
+.reviewActions a{margin-right:auto}
+.reviewActions button{height:39px}
+body:has(#reviewDialog[open]){overflow:hidden}
+@media(min-width:900px) and (max-width:1340px){
+ .top .actions .bare span,.top .actions .separator,#edition{display:none}
+ .categories{gap:16px;margin-left:20px}
+ .categories #askGPT{padding:0 10px;margin-right:10px}
+}
+@media(min-width:900px) and (max-width:995px){
+ #askGPT .askPrefix,#askGPT i{display:none}
+ .categories #askGPT{padding-inline:8px;font-size:.86rem}
+ .categories{gap:12px;margin-left:14px}
+}
+@media(max-width:899px){
+ .categories #askGPT{margin:0;padding:0 10px;height:31px;font-size:.89rem}
+}
+@media(max-width:540px){
+ .categories #askGPT{padding-inline:8px;font-size:.855rem}
+ #askGPT .askPrefix{display:none}
+ #reviewDialog .dialogTop,.reviewBody,.reviewFoot{padding:12px 14px}
+ .reviewIdeas,.reviewActions{gap:6px}
+ .reviewIdeas button{padding:7px;font-size:.85rem}
+ .reviewActions button{padding-inline:10px;font-size:.86rem;gap:4px}
+ .reviewActions a{font-size:.84rem}
+ .reviewActions i{display:none}
+ .reviewScope select{font-size:1rem}
+ .reviewScope{justify-content:space-between;width:100%}
+ #reviewDialog #reviewPreview{font-size:.95rem}
+}
+@media(max-width:375px){
+ .categories{gap:3px}
+ .categories button{font-size:.83rem}
+ .categories #askGPT{padding-inline:4px;font-size:.79rem}
+ .reviewActions button{padding-inline:6px;font-size:.82rem}
+ .reviewActions a{font-size:.79rem}
+ .reviewIdeas button{font-size:.78rem;padding-inline:5px}
+}

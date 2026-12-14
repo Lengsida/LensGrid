@@ -203,5 +203,5 @@ export function initMirror({modal,toast,storage,lamp}){
     for(const b of all('[data-misave]'))b.onclick=()=>save(b.dataset.misave)
   }
   sync()
-  return {refresh,exitFull:()=>full(false)}
+  return {refresh,reviewModel:()=>mirrorInputs(p),exitFull:()=>full(false)}
 }
