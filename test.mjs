@@ -490,3 +490,135 @@ test('V-L: invalid and multi-azimuth tables fail clearly, without altering other
   assert.deepEqual(readXeCurve('0,1\n90,0.1\n180,0','angle'),[[0,1],[90,.1],[180,0]])
   assert.deepEqual(readXeMesh(xeSampleText,{name:xeSampleMesh.name}),xeSampleMesh)
 })
+
+import {mirrorDefaults,solveMirror,mirrorInputs,mirrorSag,mirrorPoint,mirrorProfile,mirrorJSON,readMirrorJSON,mirrorBounce,mirrorTrace} from './src/mirror.mjs'
+import {mirrorSTEP} from './src/mistep.mjs'
+const mirrorCase=(over={},lamp=xeComposite)=>solveMirror({...mirrorDefaults,...over},lamp)
+test('Mirror: both left caps are at F1 on all six signed axes after translation and refocusing',()=>{
+  for(const axis of ['+X','-X','+Y','-Y','+Z','-Z']){
+    const lamp=arcXe({x:12.5,y:-8,z:35,axis},{gap:12})
+    const dir=[...'XYZ'].map(k=>k===axis[1]?(axis[0]==='+'?1:-1):0)
+    const at=t=>[lamp.x,lamp.y,lamp.z].map((v,i)=>v+dir[i]*t)
+    for(const near of [20,31.5]){
+      const {m}=mirrorCase({near},lamp)
+      assert.deepEqual(m.vertex,at(-near))
+      assert.deepEqual(m.left,m.f1)
+      assert.deepEqual(m.left,at(0))
+      assert.deepEqual(m.f2,at(680-near))
+      assert.deepEqual(m.spot,at(.84))
+      for(const part of xeArcModel(lamp).sources){
+        if(part.id==='spot')assert.deepEqual(part.center_mm,m.spot)
+        else assert.deepEqual(part.center_mm.map((v,i)=>v-dir[i]*part.height_mm/2),m.f1)
+      }
+      const sample=xeSampler(lamp)
+      for(let j=0;j<100;j++){
+        const r=sample()
+        assert.deepEqual(mirrorPoint(m,...r.local),r.pos)
+      }
+    }
+  }
+})
+test('Mirror: focal distances, conic parameters and truncated near-branch sag agree',()=>{
+  const {m}=mirrorCase()
+  near(m.a,350);near(m.c,330);near(m.b*m.b,13600);near(m.R,13600/350)
+  near(m.K,-((330/350)**2))
+  near(m.mag,34);near(m.spacing,660)
+  const other=mirrorCase(mirrorInputs({...m,mode:'conic'})).m
+  for(const k of ['near','far','a','b','c','depth','spacing','omega'])near(other[k],m[k])
+  for(let j=0;j<=80;j++){
+    const r=m.ro*j/80,z=mirrorSag(m,r)
+    near((z-m.a)**2/m.a**2+r*r/m.b**2,1)
+    near(Math.hypot(z-m.near,r)+Math.hypot(z-m.far,r),2*m.a)
+  }
+  const conic=mirrorCase({mode:'conic',R:40.4482453553,K:-.7614376564}).m
+  near(conic.e,Math.sqrt(.7614376564))
+  near(conic.near*conic.far/conic.a,conic.R)
+})
+test('Mirror: 3D specular reflection takes F1 to F2 at the rim and throughout the aperture',()=>{
+  const {m}=mirrorCase()
+  for(const r of [m.ri,30,50,65,m.ro]){
+    for(const phi of [0,.65,2.7,4.2]){
+      const v=[Math.cos(phi)*r,Math.sin(phi)*r,mirrorSag(m,r)-m.near]
+      const ray=mirrorBounce(m,[0,0,0],v.map(x=>x/Math.hypot(...v)))
+      for(let k=0;k<3;k++)near(ray.hit[k],v[k])
+      near(Math.hypot(...ray.out),1);near(Math.hypot(...ray.xy),0)
+    }
+  }
+  for(const v of [[0,0,1],[0,0,-1],[.1,0,-1],[.01,0,1]])assert.equal(mirrorBounce(m,[0,0,0],v),null)
+  const closed=mirrorCase({hole:0}).m
+  near(mirrorBounce(closed,[0,0,0],[0,0,-1]).hit[2],-20)
+})
+test('Mirror: reject invalid apertures, hyperbolas, contact, degenerate foci and single lamps',()=>{
+  for(const bad of [{near:0},{near:680},{far:0},{hole:-1},{diameter:240},{hole:150},{rho:101},
+    {thickness:NaN},{mode:'conic',K:0,R:40},{mode:'conic',K:-1,R:40},{mode:'conic',K:-2,R:40},
+    {near:2,far:7,hole:0,diameter:6},{diameter:1,hole:0},{mode:'unrecognized'}]){
+    assert.equal(mirrorCase(bad).m,undefined,JSON.stringify(bad))
+  }
+  assert.ok(mirrorCase({},xeDefaults).errs.lamp)
+  assert.ok(mirrorCase({hole:0}).m)
+})
+test('Mirror: profile CSV expresses world coordinates and unit normals from the theoretical vertex',()=>{
+  const {m}=mirrorCase({},arcXe({axis:'-Y',y:17.25}))
+  const rows=mirrorProfile(m).trim().split('\r\n')
+  assert.equal(rows.length,258)
+  const nums=i=>rows[i].split(',').map(Number)
+  near(nums(1)[0],22.5);near(nums(257)[0],75)
+  for(const i of [1,120,257]){
+    const [r,z,back,x,y,Z,nx,ny,nz]=nums(i)
+    near(z-back,3);near(x,r);near(y,17.25+20-z);near(Z,0)
+    near(Math.hypot(nx,ny,nz),1)
+    near(nx-ny*r/(m.R-m.g*z),0)
+  }
+})
+test('Mirror: recover combined settings and V-L distribution, ignore stale coordinates on import',()=>{
+  const lamp=arcXe({angle:readXeMesh(vlFixture()),axis:'-Z',x:3,z:77})
+  const parsed=JSON.parse(mirrorJSON(mirrorDefaults,lamp))
+  assert.deepEqual(parsed.geometry.F1,parsed.geometry.cylinderLeftCenter)
+  assert.deepEqual(parsed.geometry.F1,parsed.xenon.model.cathode_mm)
+  parsed.geometry.F1=[65,8,22]
+  const {p,lamp:loaded}=readMirrorJSON(JSON.stringify(parsed))
+  assert.deepEqual(p,mirrorDefaults);assert.deepEqual(loaded,lamp)
+  assert.deepEqual(solveMirror(p,loaded).m.f1,[3,0,77])
+  parsed.inputs.rho=-1
+  assert.throws(()=>readMirrorJSON(JSON.stringify(parsed)))
+  assert.throws(()=>readMirrorJSON(xeJSON(lamp)))
+})
+test('Mirror: actual weighted rays, directional apodization, no direct light and reflectivity limits',()=>{
+  const lamp=arcXe({count:2000,angle:readXeMesh(vlFixture())})
+  const {m}=mirrorCase({},lamp)
+  const a=mirrorTrace(m,lamp)
+  assert.ok(a.hitCount>0&&a.hitCount<a.count&&a.r80>0)
+  near(a.intercepted*.86,a.planeFraction)
+  const b=arcXe({...lamp,axis:'-X',x:100,y:80})
+  assert.deepEqual(mirrorTrace(mirrorCase({},b).m,b),a)
+  const black=mirrorTrace({...m,rho:0},lamp)
+  near(black.intercepted,a.intercepted);near(black.planeFraction,0);assert.equal(black.r80,null)
+  const forward=arcXe({angle:[[0,0],[179,0],[180,1]],count:300})
+  assert.equal(mirrorTrace(m,forward).hitCount,0)
+  const large=arcXe({count:500000})
+  assert.equal(mirrorTrace(m,large).count,20000)
+})
+test('Mirror: analytic STEP bodies, through hole, and self-contained references',()=>{
+  for(const hole of [0,45]){
+    const {m}=mirrorCase({hole})
+    for(const assembly of [true,false]){
+      const file=mirrorSTEP(m,xeComposite,assembly)
+      assert.equal(file.match(/MANIFOLD_SOLID_BREP/g).length,assembly?4:1)
+      assert.equal(file.match(/SURFACE_OF_REVOLUTION/g).length,2)
+      assert.equal(file.match(/CYLINDRICAL_SURFACE/g).length,(assembly?2:0)+(hole?2:1))
+      assert.equal(file.includes('SPHERICAL_SURFACE'),assembly)
+      const defs=new Set([...file.matchAll(/^(#\d+) = /gm)].map(q=>q[1]))
+      for(const id of file.match(/#\d+/g))assert.ok(defs.has(id))
+      assert.doesNotMatch(file,/NaN|undefined|Infinity/)
+    }
+  }
+})
+test('Mirror: reproducible example model and two STEP exports',()=>{
+  const {p,lamp}=readMirrorJSON(readFileSync('examples/ellipsoid.json','utf8'))
+  assert.deepEqual(p,mirrorDefaults)
+  const {m}=solveMirror(p,lamp)
+  const canonical=s=>s.replace(/^FILE_NAME.*$/m,'').replaceAll('\r\n','\n')
+  for(const [name,assembly] of [['assembly',true],['reflector',false]]){
+    assert.equal(canonical(readFileSync('examples/ellipsoid-'+name+'.step','utf8')),canonical(mirrorSTEP(m,lamp,assembly)))
+  }
+})

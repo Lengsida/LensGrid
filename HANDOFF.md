@@ -7,6 +7,7 @@
 - `src/index.html`、`src/style.css`、`src/icons.mjs` 和 `src/logo.svg` 提供界面和图标。
 - `src/optics.mjs` 处理几何、求解和导出，`src/draw.mjs` 绘制积分器，`src/app.mjs` 管理交互，`src/macro.mjs` 生成宏。
 - `src/arc.mjs` 定义组合光源，`src/apod.mjs` 解析切趾文件，`src/xenon.mjs` 负责采样、功率分配和文件生成。`src/xeplots.mjs` 和 `src/xeui.mjs` 负责预览和交互。
+- `src/mirror.mjs` 求解旋转椭球面与单次反射，`src/mistep.mjs` 生成解析 STEP，`src/miplots.mjs` 和 `src/miui.mjs` 负责预览与氙灯联动。
 - 使用 Node.js 22 或更高版本，在仓库根目录执行 `node --test test.mjs`，再执行 `node build.mjs`。无需安装额外依赖。用浏览器打开生成的 LensGrid.html，确认计算、预览和导出正常。
 
 ## 积分器验证
@@ -24,3 +25,11 @@
 用 [双柱一球样例](examples/xenon-composite-350.json) 生成光线，和 [350 条参考光线](examples/xenon-composite-350.txt) 核对。另有 [单体模型参数](examples/xenon-normalized-100.json) 和 [100 条参考光线](examples/xenon-normalized-100.txt)。在空白工程中核对导入单位、方向余弦和总功率。
 
 自动测试用于检查计算与文件生成。LightTools 9.0 实际执行仍待验证，项目未提供完整系统追迹结果。
+
+## 椭球反射镜验证
+
+组合数据使用 `LensGrid/Mirror/1` 并内嵌 `LensGrid/Xenon/1`。导入时由两组输入重建几何。沿局部灯轴 w，左端面中心 = F₁，V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w。球心偏移只对阴极斑生效。
+
+长半轴 a = (f₁ + f₂)/2，短半轴 b = √(f₁ f₂)，半焦距 c = (f₂ − f₁)/2，顶点半径 R = b²/a，K = −(c/a)²。近顶点支满足 r² = 2Rz − (1 + K)z²。z 以 V 起算。光线求交用 F₁ 局部坐标，先加 f₁ 再代入面型，剔除背支、顶孔与口径外命中。焦面统计仅计一次理想反射。
+
+复核 [样例装配](examples/ellipsoid-assembly.step) 时可用 CAD 读取 STEP。预期有四个独立实体。两个圆柱在 Z = 0 的端面中心与 F₁ 重合，大、小圆柱另一端分别在 Z = 6、3.5 mm，球心在 Z = 0.7 mm。镜体体积为 π(D² − d²)t/4。在六种灯轴下分别测试顶孔 45 和 0 mm，并核实随动关系。光源参考实体相互重叠，请保持独立。

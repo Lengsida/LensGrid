@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LensGrid · 光学积分器与氙灯建模</title>
-<meta name="description" content="光学积分器阵列设计和氙灯等效光源建模，导出 LightTools 建模数据。">
+<title>LensGrid · 光学积分器、氙灯与椭球反射镜建模</title>
+<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据。">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -16,6 +16,7 @@
   <div class="categories" role="navigation" aria-label="建模分类">
     <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
     <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
+    <button id="goMirror" aria-controls="miPage" aria-pressed="false"><i data-i="mirror"></i>椭球反射镜</button>
   </div>
   <div class="actions" id="lensActions">
     <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
@@ -39,6 +40,14 @@
     <button class="outline" id="xeLoad" aria-label="导入氙灯 JSON 或角度切趾文件" title="导入氙灯 JSON 或角度切趾 TXT、CSV"><i data-i="upload"></i><span>导入</span></button>
     <input id="xeFile" type="file" accept=".json,.txt,.csv,.dat,.apd,application/json,text/plain,text/csv" hidden>
     <button class="primary" id="xeGenerate" aria-haspopup="dialog"><i data-i="download"></i>生成光源</button>
+  </div>
+  <div class="actions" id="miActions" hidden>
+    <button class="bare" id="miHelp" aria-label="反射镜使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare" id="miReset" aria-label="重置反射镜"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline" id="miLoad" aria-label="导入组合模型 JSON"><i data-i="upload"></i><span>导入</span></button>
+    <input id="miFile" type="file" accept=".json,application/json" hidden>
+    <button class="primary" id="miExport" aria-haspopup="dialog"><i data-i="download"></i>导出模型</button>
   </div>
 </div></header>
 <main id="lensPage">
@@ -203,6 +212,53 @@
       <div class="heading"><h2><i data-i="calculator"></i>光源参数</h2><span class="tag" id="xeBadge">等效模型</span><button class="formula" id="xeGuide"><i data-i="book"></i>导入说明</button></div>
       <div id="xeMetrics" aria-live="polite"></div>
       <div class="footnote"><i data-i="info"></i><span id="xeNote"></span></div>
+    </section>
+  </div>
+</main>
+<main id="miPage" hidden>
+  <aside id="miInputs">
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="mirror"></i>椭球面参数</h2><button class="formula" id="miInfo"><i data-i="info"></i>定义</button></div>
+      <div class="fields">
+        <div class="segments" role="group" aria-label="椭球面定义方式">
+          <button data-mimode="foci">双焦距</button><button data-mimode="conic">R 与 K</button>
+        </div>
+        <div class="row" data-mifields="foci"><label>顶点至 F₁<span class="box"><input data-mi="near" type="number" step="any"><em>mm</em></span></label><label>顶点至 F₂<span class="box"><input data-mi="far" type="number" step="any"><em>mm</em></span></label></div>
+        <div class="row" data-mifields="conic"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"><em></em></span></label></div>
+        <div class="row"><label>镜口直径 D<span class="box"><input data-mi="diameter" type="number" step="any"><em>mm</em></span></label><label>顶孔直径 d<span class="box"><input data-mi="hole" type="number" step="any"><em>mm</em></span></label></div>
+        <div class="row"><label>轴向厚度 t<span class="box"><input data-mi="thickness" type="number" step="any"><em>mm</em></span></label><label>反射率 ρ<span class="box"><input data-mi="rho" type="number" step="any"><em>%</em></span></label></div>
+      </div>
+    </section>
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="locate"></i>氙灯对位</h2><button class="formula" id="miLamp">编辑氙灯<i data-i="lamp"></i></button></div>
+      <div class="fields">
+        <div class="valid" id="miLock"></div>
+        <div id="miPositions" aria-live="polite"></div>
+        <button class="positionBtn" id="miPlace" aria-haspopup="dialog"><i data-i="locate"></i>位置与轴向<small id="miAxis"></small><i data-i="chevron"></i></button>
+      </div>
+    </section>
+  </aside>
+  <div id="miWork">
+    <section id="miPreview" class="card">
+      <div class="viewHead">
+        <nav aria-label="反射镜视图">
+          <button data-miview="section"><i data-i="section"></i>光路剖面</button>
+          <button data-miview="align"><i data-i="locate"></i>左端面对位</button>
+          <button data-miview="solid"><i data-i="cube"></i>三维镜体</button>
+          <button data-miview="spot"><i data-i="points"></i>焦面采样</button>
+        </nav>
+        <div class="tools"><button id="miExpand" class="hint" aria-label="全屏反射镜预览" aria-pressed="false"><i data-i="expand"></i></button></div>
+      </div>
+      <div class="stage">
+        <canvas id="miCanvas" role="img" aria-label="反射镜及氙灯几何图"></canvas>
+        <div id="miError" class="errors" role="alert" hidden></div>
+      </div>
+      <div class="status" id="miStatus"></div>
+    </section>
+    <section class="card results">
+      <div class="heading"><h2><i data-i="calculator"></i><span id="miHeading">面型与光路</span></h2><span class="tag" id="miBadge">理论值</span><button class="formula" id="miDetails"><i data-i="table"></i>建模参数</button></div>
+      <div id="miMetrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span id="miNote"></span></div>
     </section>
   </div>
 </main>

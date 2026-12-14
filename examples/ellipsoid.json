@@ -1,0 +1,255 @@
+{
+  "schema": "LensGrid/Mirror/1",
+  "inputs": {
+    "mode": "foci",
+    "diameter": 150,
+    "hole": 45,
+    "thickness": 3,
+    "rho": 86,
+    "near": 20,
+    "far": 680
+  },
+  "xenon": {
+    "schema": "LensGrid/Xenon/1",
+    "inputs": {
+      "shape": "composite",
+      "axis": "+Z",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "electrical": 5000,
+      "flux": null,
+      "count": 10000,
+      "angle": {
+        "format": "spheremesh",
+        "name": "xenon(1).txt",
+        "order": "descending",
+        "mode": "bins",
+        "lo": 0,
+        "hi": 180,
+        "values": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0.6889,
+          0.6895,
+          0.6943,
+          0.6986,
+          0.7014,
+          0.7031,
+          0.7147,
+          0.7237,
+          0.7259,
+          0.7367,
+          0.7379,
+          0.7596,
+          0.7766,
+          0.7964,
+          0.8159,
+          0.8241,
+          0.8602,
+          0.871,
+          0.8851,
+          0.8917,
+          0.919,
+          0.9379,
+          0.956,
+          0.9333,
+          0.9072,
+          0.884,
+          0.8562,
+          0.8342,
+          0.8354,
+          0.8348,
+          0.8357,
+          0.8685,
+          0.9157,
+          0.9289,
+          0.9633,
+          0.9896,
+          1,
+          0.9732,
+          0.9765,
+          0.7862,
+          0.6591,
+          0.5031,
+          0.405,
+          0.4014,
+          0.402,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "spectrum": null,
+      "wavelength": 550,
+      "arc": {
+        "gap": 10,
+        "spotR": 0.25,
+        "coreR": 1,
+        "coreH": 3.5,
+        "outerR": 1.25,
+        "outerH": 6,
+        "spotP": 1,
+        "coreP": 11.5,
+        "outerP": 5
+      }
+    },
+    "model": {
+      "units": {
+        "position": "mm",
+        "size": "mm",
+        "angle": "deg",
+        "wavelength": "nm",
+        "flux": "W",
+        "electrical": "W"
+      },
+      "spatial": "nested_emitting_surfaces",
+      "reference": "cathode",
+      "cathode_mm": [
+        0,
+        0,
+        0
+      ],
+      "anode_mm": [
+        0,
+        0,
+        10
+      ],
+      "cathodeToAnode": "+Z",
+      "polarZero": "-Z",
+      "axialLength_mm": 6,
+      "method": "Uniform-area normal quantiles coupled to global angular CDF. Outward antipodal correction if needed. Closed cylinders.",
+      "sources": [
+        {
+          "id": "spot",
+          "shape": "sphere",
+          "radius_mm": 0.25,
+          "height_mm": null,
+          "centerOffset_mm": 0.7,
+          "area_mm2": 0.7853981633974483,
+          "fraction": 0.05714285714285714,
+          "count": 571,
+          "center_mm": [
+            0,
+            0,
+            0.7
+          ],
+          "power_W": 0.05714285714285714
+        },
+        {
+          "id": "core",
+          "shape": "cylinder",
+          "radius_mm": 1,
+          "height_mm": 3.5,
+          "centerOffset_mm": 1.75,
+          "area_mm2": 28.274333882308138,
+          "fraction": 0.6571428571428571,
+          "count": 6572,
+          "center_mm": [
+            0,
+            0,
+            1.75
+          ],
+          "power_W": 0.6571428571428571
+        },
+        {
+          "id": "outer",
+          "shape": "cylinder",
+          "radius_mm": 1.25,
+          "height_mm": 6,
+          "centerOffset_mm": 3,
+          "area_mm2": 56.941366846315,
+          "fraction": 0.2857142857142857,
+          "count": 2857,
+          "center_mm": [
+            0,
+            0,
+            3
+          ],
+          "power_W": 0.2857142857142857
+        }
+      ],
+      "radiantFlux_W": 1,
+      "normalized": true,
+      "angular": "spheremesh_intensity_constant_per_bin",
+      "spectrum": "monochromatic",
+      "seed": 20261213,
+      "note": "Emission model only. No propagation, measurement or optical ray tracing."
+    }
+  },
+  "geometry": {
+    "units": "mm",
+    "axis": "+Z",
+    "datum": "F1 = common left base center of both cylinders",
+    "F1": [
+      0,
+      0,
+      0
+    ],
+    "F2": [
+      0,
+      0,
+      660
+    ],
+    "cylinderLeftCenter": [
+      0,
+      0,
+      0
+    ],
+    "cathodeSpotCenter": [
+      0,
+      0,
+      0.7
+    ],
+    "vertex": [
+      0,
+      0,
+      -20
+    ],
+    "center": [
+      0,
+      0,
+      330
+    ],
+    "semiMajor": 350,
+    "semiMinor": 116.61903789690601,
+    "eccentricity": 0.9428571428571428,
+    "near": 20,
+    "far": 680,
+    "vertexRadius": 38.857142857142854,
+    "conic": -0.8889795918367347,
+    "innerSag": 6.576023589602278,
+    "outerSag": 81.98201607749836,
+    "axialDepth": 75.40599248789609,
+    "acceptanceFromCathode_deg": [
+      59.17880309458195,
+      129.57124236383413
+    ],
+    "solidAngle_sr": 7.221879268503633,
+    "paraxialMagnificationAbs": 34,
+    "reflectancePercent": 86,
+    "rearSurface": "front surface translated by -thickness along axis"
+  }
+}

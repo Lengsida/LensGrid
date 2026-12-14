@@ -461,26 +461,30 @@ $('ltb').onclick=()=>{
 
 import {initXenon} from './xeui.mjs'
 const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
-function openCategory(isXe){
+import {initMirror} from './miui.mjs'
+const mirror=initMirror({modal,toast,storage:storage+'.mirror',lamp})
+const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror']]
+function openCategory(page){
   menu(false)
   if(document.body.classList.contains('full'))toggleFull()
   lamp.exitFull()
-  for(const id of ['lensPage','lensActions'])$(id).hidden=isXe
-  for(const id of ['xePage','xeActions'])$(id).hidden=!isXe
-  press($('goLens'),!isXe)
-  press($('goXe'),isXe)
-  if(isXe)lamp.refresh()
+  mirror.exitFull()
+  for(const [name,id,button] of categories){
+    $(id+'Page').hidden=$(id+'Actions').hidden=name!==page
+    press($(button),name===page)
+  }
+  if(page==='mirror')mirror.refresh()
+  else if(page==='xenon')lamp.refresh()
   else {fitInputs();plot()}
 }
-for(const id of ['goLens','goXe'])$(id).onclick=()=>{
-  const isXe=id==='goXe'
-  try{history.replaceState(null,'',isXe?'#xenon':'#integrator')}catch{}
-  openCategory(isXe)
+for(const [page,,button] of categories)$(button).onclick=()=>{
+  try{history.replaceState(null,'','#'+page)}catch{}
+  openCategory(page)
 }
 function openRequestedCategory(){
   const angle=location.hash==='#xenon-angle'
   const arc=location.hash==='#xenon-composite'
-  openCategory(arc||angle||location.hash==='#xenon')
+  openCategory(arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
   if(arc)lamp.showComposite()
   if(angle)lamp.showAngle()
 }

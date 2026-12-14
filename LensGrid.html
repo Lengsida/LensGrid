@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LensGrid · 光学积分器与氙灯建模 · 离线版</title>
-<meta name="description" content="光学积分器阵列设计和氙灯等效光源建模，导出 LightTools 建模数据。">
+<title>LensGrid · 光学积分器、氙灯与椭球反射镜建模 · 离线版</title>
+<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据。">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGZpbGw9IiMyMzYwZWIiIGQ9Ik0xOC41LjlhMyAzIDAgMCAxIDMgMGwxNS43IDlhMyAzIDAgMCAxIDEuNSAyLjZ2MTguNmEzIDMgMCAwIDEtMS41IDIuNmwtMTUuNyA5YTMgMyAwIDAgMS0zIDBsLTE1LjctOWEzIDMgMCAwIDEtMS41LTIuNlYxMi41YTMgMyAwIDAgMSAxLjUtMi42eiIvPgo8cGF0aCBmaWxsPSIjNTE5MGZmIiBkPSJtMjAgMSAxNy44IDEwLjFMMjAgMjEuNyAyIDExLjF6Ii8+CjxwYXRoIGZpbGw9IiMxOTQ2YzkiIGQ9Ik0yMCAyMS43IDM4LjcgMTF2MjAuMWMwIDEtLjYgMi4xLTEuNSAyLjZMMjAgNDMuNFoiLz4KPGcgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDE5LjUgMTIgNyAxMi03TTggMjUuM2wxMiA3IDEyLTciLz48cGF0aCBkPSJtOCAxMy44IDEyLTYuNSAxMiA2LjUtMTIgNi44eiIgZmlsbD0id2hpdGUiLz48L2c+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>
@@ -643,6 +643,98 @@ body.xeFullscreen{overflow:hidden}
 .arcSummary>*:nth-child(4n),.arcSummary>*:nth-child(4n-1){text-align:right}
 @media(max-width:520px){.arcSummary{font-size:.8rem;gap:6px}}
 
+/* Reflector workbench */
+#miPage{--space:clamp(8px,1.55dvh,18px);--py:clamp(9px,1.95dvh,22px);--pad:clamp(14px,1.6vw,22px)}
+#miWork,#miInputs,#miPreview{display:flex;flex-direction:column;min-height:0;min-width:0;gap:var(--gap)}
+#miInputs .panel{padding-block:var(--py)}
+#miInputs .panel:first-child{flex-grow:1.6}
+#miInputs .segments{margin:0}
+#miInputs .segments button{height:calc(var(--h) - 6px)}
+#miInputs .fields{margin-top:var(--space);gap:var(--space)}
+#miInputs .box{margin-top:clamp(3px,.7dvh,8px)}
+#miInputs .positionBtn{min-height:var(--h)}
+#miPositions{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:clamp(4px,1.25dvh,13px) 6px;font-size:.88rem;text-align:right;overflow-wrap:anywhere;color:#223651}
+#miPositions b{font-weight:500;color:var(--sub);font-size:.825rem}
+#miPositions :nth-child(4n+1){text-align:left}
+#miPositions span:nth-child(n+9):nth-child(-n+12){color:var(--blue);font-weight:600}
+#miPreview{flex:1;isolation:isolate;overflow:hidden;gap:0}
+#miPreview .stage{display:grid;place-items:center;background:radial-gradient(circle,#d6e0ed .85px,transparent 1.05px) center center/19px 19px,#f8fafe}
+#miPreview .tools{margin-left:auto}
+#miPreview.miFull{position:fixed;inset:0;z-index:30;border-radius:0;height:100dvh}
+body:has(.miFull){overflow:hidden}
+#miError{margin:15px;max-width:92%;white-space:pre-line}
+#miCanvas{position:absolute;inset:0;width:100%;height:100%}
+#miCanvas.interactive{cursor:grab;touch-action:none}
+#miCanvas.interactive:active{cursor:grabbing}
+#miStatus{padding-block:5px;gap:6px 14px;line-height:1.4}
+#miStatus i{color:var(--blue)}
+#miMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-block:clamp(8px,2.5dvh - 5px,20px)}
+#miMetrics .longValue{font-size:clamp(.95rem,1.42vw,1.4rem)}
+.miData{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;text-align:right;font-size:.91rem;margin:16px 0;overflow-wrap:anywhere}
+.miData b{font-weight:500;color:var(--sub);text-align:left}
+.miPlaceGrid{margin:16px 0;gap:12px}
+#miEditError{margin-top:8px}
+@media(min-width:900px){
+ #miInputs{overflow:auto;scrollbar-width:thin}
+}
+@media(min-width:900px) and (max-height:720px){
+ #miPage{--space:7px;--py:9px;--h:32px}
+ #miInputs .heading{min-height:23px}
+ #miInputs .box{margin-top:3px}
+ #miInputs .positionBtn{padding-block:4px}
+ #miPositions{row-gap:5px}
+}
+@media(min-width:900px) and (max-height:595px){
+ #miPage{--space:5px;--py:6px;--h:28px}
+ #miInputs .heading{min-height:21px}
+ #miInputs .box{margin-top:2px}
+ #miInputs .positionBtn{padding-block:2px}
+ #miInputs label,#miPositions{font-size:.83rem}
+ #miPositions{row-gap:3px}
+ #miInputs .formula{padding-block:0}
+}
+@media(max-width:1190px){
+ .actions .bare span,.actions .separator{display:none}
+ #miPreview nav{gap:17px}
+ #miPreview nav button{gap:5px}
+}
+@media(max-width:1060px){
+ #miPreview nav i,.categories i{display:none}
+ #miMetrics .metric{padding-left:7px}
+ #miMetrics .metric:first-child{padding-left:0}
+ #miMetrics .metric small{font-size:.78rem;margin-left:3px}
+ #miPreview .viewHead{padding-inline:14px}
+ #miPreview nav button{font-size:.88rem}
+}
+@media(width < 900px){
+ #miWork{grid-row:1}
+ #miPreview{height:clamp(330px,49svh,520px);flex:auto}
+ #miInputs{display:grid;grid-template-columns:1fr 1fr}
+ #miInputs .box input{font-size:1rem}
+}
+@media(max-width:730px){
+ #miInputs{display:flex}
+ #miExport i{display:none}
+ #miPreview .viewHead{gap:4px;padding-inline:9px}
+ #miPreview nav{gap:clamp(5px,2.3vw,15px)}
+ #miPreview nav button{font-size:clamp(.73rem,3.18vw,.86rem);padding-inline:0}
+ #miPreview .tools button{min-width:24px}
+ #miMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px;margin-block:15px}
+ #miMetrics .metric:nth-child(odd){padding-left:0}
+ #miMetrics .metric:nth-child(even){padding-left:16px}
+ #miStatus{padding:8px 12px;font-size:.8rem;gap:3px 9px}
+ #miStatus i{display:none}
+ #miPage .heading{gap:8px}
+ #miPage .tag{font-size:.72rem;padding:3px 5px}
+ #miPage .formula{font-size:.82rem}
+}
+@media(max-width:360px){
+ #miPreview nav{gap:5px}
+ #miPreview nav button{font-size:.68rem}
+ .categories button{font-size:.84rem}
+ #miPage .tag{display:none}
+}
+
 </style>
 
 </head>
@@ -652,6 +744,7 @@ body.xeFullscreen{overflow:hidden}
   <div class="categories" role="navigation" aria-label="建模分类">
     <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
     <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
+    <button id="goMirror" aria-controls="miPage" aria-pressed="false"><i data-i="mirror"></i>椭球反射镜</button>
   </div>
   <div class="actions" id="lensActions">
     <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
@@ -675,6 +768,14 @@ body.xeFullscreen{overflow:hidden}
     <button class="outline" id="xeLoad" aria-label="导入氙灯 JSON 或角度切趾文件" title="导入氙灯 JSON 或角度切趾 TXT、CSV"><i data-i="upload"></i><span>导入</span></button>
     <input id="xeFile" type="file" accept=".json,.txt,.csv,.dat,.apd,application/json,text/plain,text/csv" hidden>
     <button class="primary" id="xeGenerate" aria-haspopup="dialog"><i data-i="download"></i>生成光源</button>
+  </div>
+  <div class="actions" id="miActions" hidden>
+    <button class="bare" id="miHelp" aria-label="反射镜使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare" id="miReset" aria-label="重置反射镜"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline" id="miLoad" aria-label="导入组合模型 JSON"><i data-i="upload"></i><span>导入</span></button>
+    <input id="miFile" type="file" accept=".json,application/json" hidden>
+    <button class="primary" id="miExport" aria-haspopup="dialog"><i data-i="download"></i>导出模型</button>
   </div>
 </div></header>
 <main id="lensPage">
@@ -839,6 +940,53 @@ body.xeFullscreen{overflow:hidden}
       <div class="heading"><h2><i data-i="calculator"></i>光源参数</h2><span class="tag" id="xeBadge">等效模型</span><button class="formula" id="xeGuide"><i data-i="book"></i>导入说明</button></div>
       <div id="xeMetrics" aria-live="polite"></div>
       <div class="footnote"><i data-i="info"></i><span id="xeNote"></span></div>
+    </section>
+  </div>
+</main>
+<main id="miPage" hidden>
+  <aside id="miInputs">
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="mirror"></i>椭球面参数</h2><button class="formula" id="miInfo"><i data-i="info"></i>定义</button></div>
+      <div class="fields">
+        <div class="segments" role="group" aria-label="椭球面定义方式">
+          <button data-mimode="foci">双焦距</button><button data-mimode="conic">R 与 K</button>
+        </div>
+        <div class="row" data-mifields="foci"><label>顶点至 F₁<span class="box"><input data-mi="near" type="number" step="any"><em>mm</em></span></label><label>顶点至 F₂<span class="box"><input data-mi="far" type="number" step="any"><em>mm</em></span></label></div>
+        <div class="row" data-mifields="conic"><label>顶点半径 R<span class="box"><input data-mi="R" type="number" step="any"><em>mm</em></span></label><label>圆锥常数 K<span class="box"><input data-mi="K" type="number" step="any"><em></em></span></label></div>
+        <div class="row"><label>镜口直径 D<span class="box"><input data-mi="diameter" type="number" step="any"><em>mm</em></span></label><label>顶孔直径 d<span class="box"><input data-mi="hole" type="number" step="any"><em>mm</em></span></label></div>
+        <div class="row"><label>轴向厚度 t<span class="box"><input data-mi="thickness" type="number" step="any"><em>mm</em></span></label><label>反射率 ρ<span class="box"><input data-mi="rho" type="number" step="any"><em>%</em></span></label></div>
+      </div>
+    </section>
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="locate"></i>氙灯对位</h2><button class="formula" id="miLamp">编辑氙灯<i data-i="lamp"></i></button></div>
+      <div class="fields">
+        <div class="valid" id="miLock"></div>
+        <div id="miPositions" aria-live="polite"></div>
+        <button class="positionBtn" id="miPlace" aria-haspopup="dialog"><i data-i="locate"></i>位置与轴向<small id="miAxis"></small><i data-i="chevron"></i></button>
+      </div>
+    </section>
+  </aside>
+  <div id="miWork">
+    <section id="miPreview" class="card">
+      <div class="viewHead">
+        <nav aria-label="反射镜视图">
+          <button data-miview="section"><i data-i="section"></i>光路剖面</button>
+          <button data-miview="align"><i data-i="locate"></i>左端面对位</button>
+          <button data-miview="solid"><i data-i="cube"></i>三维镜体</button>
+          <button data-miview="spot"><i data-i="points"></i>焦面采样</button>
+        </nav>
+        <div class="tools"><button id="miExpand" class="hint" aria-label="全屏反射镜预览" aria-pressed="false"><i data-i="expand"></i></button></div>
+      </div>
+      <div class="stage">
+        <canvas id="miCanvas" role="img" aria-label="反射镜及氙灯几何图"></canvas>
+        <div id="miError" class="errors" role="alert" hidden></div>
+      </div>
+      <div class="status" id="miStatus"></div>
+    </section>
+    <section class="card results">
+      <div class="heading"><h2><i data-i="calculator"></i><span id="miHeading">面型与光路</span></h2><span class="tag" id="miBadge">理论值</span><button class="formula" id="miDetails"><i data-i="table"></i>建模参数</button></div>
+      <div id="miMetrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span id="miNote"></span></div>
     </section>
   </div>
 </main>
@@ -1123,6 +1271,8 @@ return {placementDefaults,defaults,shapes,layouts,sag,geometry,positionErrors,pl
 })();
 const {icon}=(()=>{
 const lines={
+  mirror:'M9 2Q-4 12 9 22M7 6l14 6L7 18l5-6-5-6M4 12h17',
+  cube:'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10',
   arc:'M3 4h17q2 0 2 8t-2 8H3Q1 20 1 12t2-8M3 7h10q1.5 0 1.5 5T13 17H3M3 4q2 0 2 8t-2 8M11 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   lamp:'M6 8a6 6 0 1 1 12 0c0 4-3 4.5-3 8H9c0-3.5-3-4-3-8ZM9 19h6m-5 3h4M10 9l2 2 2-2m-2 2v5',
   pulse:'M2 12h4l3-8 5 16 3-11 2 3h3',
@@ -2291,10 +2441,596 @@ function initXenon({modal,toast,storage}){
   $('xeInfo').onclick=()=>modal('氙灯参数说明',help)
   $('xeHelp').onclick=()=>modal('氙灯建模使用说明',help+guide)
   sync()
-  return {refresh,showComposite:()=>changeShape('composite'),showAngle:()=>{tab='angle';draw()},exitFull:()=>full(false)}
+  return {refresh,isComposite:()=>p.shape==='composite',
+    assembly:()=>({...p,shape:'composite',arc:{...lastArc}}),
+    setAssembly:model=>{p={...model};lastArc=p.arc;changeShape('composite')},
+    showComposite:()=>changeShape('composite'),showAngle:()=>{tab='angle';draw()},exitFull:()=>full(false)}
 }
 
 return {initXenon}
+})();
+const {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}=(()=>{
+// Prolate ellipsoid, near vertex at s=0, mechanical axis from F1 to F2.
+// Lengths are mm. The attached arc's two flat bases share the F1 plane.
+
+
+const mirrorDefaults=Object.freeze({mode:'foci',near:20,far:680,diameter:150,hole:45,thickness:3,rho:86})
+const miFmt=(v,n=8)=>String(+v.toPrecision(n))
+function mirrorFrame(axis){
+  const s=axis[0]==='+'?1:-1
+  if(axis[1]==='X')return [[0,0,-s],[0,1,0],[s,0,0]]
+  if(axis[1]==='Y')return [[1,0,0],[0,0,-s],[0,s,0]]
+  return [[s,0,0],[0,1,0],[0,0,s]]
+}
+function mirrorPoint(m,x,y,z){
+  return m.f1.map((v,i)=>v+x*m.u[i]+y*m.v[i]+z*m.w[i])
+}
+const mirrorSag=(m,r)=>r*r/(m.R+Math.sqrt(Math.max(0,m.R*m.R-m.g*r*r)))
+function mirrorInputs(p){
+  const keys=['mode','diameter','hole','thickness','rho',...(p.mode==='foci'?['near','far']:['R','K'])]
+  return Object.fromEntries(keys.map(k=>[k,p[k]]))
+}
+function solveMirror(p,lamp){
+  const errs={}
+  const valid=(k,name,lo,hi)=>{
+    const x=p[k]
+    if(!Number.isFinite(x)||x<lo||x>hi)errs[k]=name+'应在 '+lo+' 至 '+hi+' 之间'
+  }
+  valid('diameter','镜口直径',.01,1e5)
+  valid('hole','顶孔直径',0,1e5)
+  valid('thickness','镜体轴向厚度',.001,1e4)
+  valid('rho','反射率 (%)',0,100)
+  if(p.hole>=p.diameter)errs.hole='顶孔直径必须小于镜口直径'
+  if(p.hole>0&&p.hole<.001)errs.hole='顶孔直径请设为 0 或至少 0.001 mm'
+  if(p.mode==='foci'){
+    valid('near','近焦距 f₁',.01,1e6)
+    valid('far','远焦距 f₂',.01,1e6)
+    if(p.near>=p.far)errs.far='远焦距 f₂ 必须大于近焦距 f₁'
+  }else if(p.mode==='conic'){
+    valid('R','顶点曲率半径 R',.01,1e6)
+    if(!Number.isFinite(p.K)||p.K<=-1||p.K>=0)errs.K='长旋转椭球要求 −1 < K < 0'
+  }else errs.mode='未知的椭球参数类型'
+  if(lamp?.shape!=='composite')errs.lamp='请选择双柱一球组合氙灯'
+  else if(Object.keys(xeErrors(lamp)).length)errs.lamp='请先修正氙灯建模中的无效参数'
+  if(Object.keys(errs).length)return {errs}
+  let {near,far}=p
+  if(p.mode==='conic'){
+    const ecc=Math.sqrt(-p.K)
+    near=p.R/(1+ecc)
+    far=p.R*(1+ecc)/(1+p.K)
+  }
+  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
+  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
+  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  const ri=p.hole/2,ro=p.diameter/2
+  if(near<.01-1e-12||far>1e6+1e-8||!Number.isFinite(far)||!(K<0&&K>-1))errs.R='请调整面型，使焦距在 0.01 至 1000000 mm 内'
+  if(ro>=b)errs.diameter='本模型取近顶点一侧，镜口直径须小于 2b ≈ '+miFmt(2*b)+' mm'
+  if(ro-ri<.001)errs.hole='环带的径向宽度须至少为 0.001 mm'
+  if(Object.keys(errs).length)return {errs}
+  const [u,v,w]=mirrorFrame(lamp.axis),f1=[lamp.x,lamp.y,lamp.z]
+  const m={...mirrorInputs(p),near,far,a,b,c,e,R,K,g,ri,ro,u,v,w,f1,axis:lamp.axis,spacing:far-near}
+  const at=z=>mirrorPoint(m,0,0,z)
+  const start=mirrorSag(m,ri),end=mirrorSag(m,ro)
+  const alpha=Math.atan2(ri,near-start),beta=Math.atan2(ro,near-end)
+  Object.assign(m,{start,end,depth:end-start,vertex:at(-near),f2:at(m.spacing),center:at(c),
+    left:at(0),spot:at(arcOffset(lamp.arc)),outerEnd:at(lamp.arc.outerH),coreEnd:at(lamp.arc.coreH),
+    alpha:alpha*180/Math.PI,beta:beta*180/Math.PI,omega:2*Math.PI*(Math.cos(alpha)-Math.cos(beta)),
+    outputAngle:Math.atan2(ro,far-end)*180/Math.PI,mag:far/near})
+  const A=lamp.arc
+  if(A.outerR>=ro||mirrorSag(m,A.outerR)>=near)errs.diameter='组合氙灯与镜面干涉或超出镜口，请检查半径与近焦距'
+  if(A.outerH>=m.spacing)errs.far='第二焦点落在发光区内，请增大两焦点间距'
+  if(Object.keys(errs).length)return {errs}
+  return {m,errs}
+}
+function mirrorJSON(p,lamp){
+  const {m,errs}=solveMirror(p,lamp)
+  if(!m)throw Error(Object.values(errs)[0])
+  return JSON.stringify({schema:'LensGrid/Mirror/1',inputs:mirrorInputs(p),xenon:JSON.parse(xeJSON(lamp)),
+    geometry:{units:'mm',axis:m.axis,datum:'F1 = common left base center of both cylinders',F1:m.f1,F2:m.f2,
+      cylinderLeftCenter:m.left,cathodeSpotCenter:m.spot,vertex:m.vertex,center:m.center,
+      semiMajor:m.a,semiMinor:m.b,eccentricity:m.e,near:m.near,far:m.far,vertexRadius:m.R,conic:m.K,
+      innerSag:m.start,outerSag:m.end,axialDepth:m.depth,acceptanceFromCathode_deg:[m.alpha,m.beta],
+      solidAngle_sr:m.omega,paraxialMagnificationAbs:m.mag,reflectancePercent:m.rho,
+      rearSurface:'front surface translated by -thickness along axis'}},null,2)
+}
+function readMirrorJSON(text){
+  const obj=JSON.parse(text)
+  if(obj?.schema!=='LensGrid/Mirror/1'||!obj.inputs||!obj.xenon)throw Error('请选择包含镜面和氙灯的组合 JSON')
+  const lamp=readXeJSON(JSON.stringify(obj.xenon)),p=mirrorInputs(obj.inputs)
+  const {m,errs}=solveMirror(p,lamp)
+  if(!m)throw Error(Object.values(errs)[0])
+  return {p,lamp}
+}
+function mirrorProfile(m,n=256){
+  const rows=['radius_mm,sag_mm,back_sag_mm,x_mm,y_mm,z_mm,normal_x,normal_y,normal_z']
+  for(let i=0;i<=n;i++){
+    const r=m.ri+(m.ro-m.ri)*i/n,z=mirrorSag(m,r),v=m.R-m.g*z,h=Math.hypot(r,v)
+    const norm=m.w.map((d,j)=>(v*d-r*m.u[j])/h)
+    rows.push([r,z,z-m.thickness,...mirrorPoint(m,r,0,z-m.near),...norm].map(x=>miFmt(x,14)).join(','))
+  }
+  return rows.join('\r\n')+'\r\n'
+}
+// Local coordinates centered at F1. Pick the forward intersection from inside
+// the ellipsoid, reject the far branch and both apertures, reflect once.
+function mirrorBounce(m,[x,y,z],[l,k,n]){
+  const s=z+m.near
+  const A=l*l+k*k+m.g*n*n,B=x*l+y*k+(m.g*s-m.R)*n,C=x*x+y*y+s*(m.g*s-2*m.R)
+  const disc=B*B-A*C
+  if(C>=0||disc<0||A<=0)return null
+  const root=Math.sqrt(disc),t=B>0?-C/(B+root):(root-B)/A
+  const X=x+t*l,Y=y+t*k,Z=s+t*n,r=Math.hypot(X,Y)
+  if(Z>m.a||r<m.ri-1e-9||r>m.ro+1e-9)return null
+  const v=m.g*Z-m.R,h=2*(l*X+k*Y+n*v)/(X*X+Y*Y+v*v)
+  const L=l-X*h,M=k-Y*h,N=n-v*h,dt=(m.far-Z)/N
+  const xy=dt>0&&Number.isFinite(dt)?[X+L*dt,Y+M*dt]:null
+  return {hit:[X,Y,Z-m.near],out:[L,M,N],xy}
+}
+function mirrorTrace(m,lamp){
+  const count=Math.min(20000,lamp.count),sample=xeSampler({...lamp,count})
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  let intercepted=0,atPlane=0,hitCount=0
+  const points=[]
+  for(let i=0;i<count;i++){
+    const {local,direction,weight,source}=sample()
+    const q=mirrorBounce(m,local,[dot(m.u,direction),dot(m.v,direction),dot(m.w,direction)])
+    if(!q)continue
+    intercepted+=weight;hitCount++
+    if(!q.xy||m.rho===0)continue
+    const [x,y]=q.xy
+    points.push({x,y,r:Math.hypot(x,y),weight,source})
+    atPlane+=weight
+  }
+  points.sort((a,b)=>a.r-b.r)
+  let sum=0,r80=null
+  for(const q of points){sum+=q.weight;if(sum>=.8*atPlane){r80=q.r;break}}
+  return {points,hitCount,count,intercepted,planeFraction:atPlane*m.rho/100,r80}
+}
+
+return {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}
+})();
+const {mirrorSTEP}=(()=>{
+// Analytic AP214 B-rep in world coordinates. The mirror is an annulus
+// between two translated, trimmed ellipses of revolution (axial thickness).
+
+
+function mirrorSTEP(m,lamp,assembly=false){
+  const rows=[],solids=[]
+  function add(expr){
+    const id='#'+(rows.length+1)
+    rows.push(id+' = '+expr+';')
+    return id
+  }
+  const real=x=>x===0?'0.':x.toExponential(15).replace('e','E')
+  const tf=b=>b?'.T.':'.F.'
+  const entity=(type,...args)=>add(type+"('',"+args.join(',')+")")
+  const xyz=(name,v)=>entity(name,'('+v.map(real).join(',')+')')
+  const point=v=>xyz('CARTESIAN_POINT',v),dir=v=>xyz('DIRECTION',v)
+  const pt=(x,z)=>point(mirrorPoint(m,x,0,z))
+  const place=(p,n,r)=>entity('AXIS2_PLACEMENT_3D',p,n,r)
+  const context=add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')")
+  add("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,"+context+")")
+  const product=add("PRODUCT('LensGrid','Ellipsoid reflector','',("+entity('PRODUCT_CONTEXT',context,"'mechanical'")+"))")
+  const form=entity('PRODUCT_DEFINITION_FORMATION',"''",product)
+  const def=add("PRODUCT_DEFINITION('design','',"+form+","+add("PRODUCT_DEFINITION_CONTEXT('part definition',"+context+",'design')")+")")
+  const shape=entity('PRODUCT_DEFINITION_SHAPE',"''",def)
+  const origin=place(point([0,0,0]),dir([0,0,1]),dir([1,0,0]))
+  const forward=dir(m.w),backward=dir(m.w.map(x=>-x)),radial=dir(m.u),normal=dir(m.v.map(x=>-x))
+  const axis=entity('AXIS1_PLACEMENT',pt(0,0),forward)
+  function ring(r,z){
+    const p=pt(r,z),v=entity('VERTEX_POINT',p)
+    const edge=r?entity('EDGE_CURVE',v,v,entity('CIRCLE',place(pt(0,z),forward,radial),real(r)),'.T.'):null
+    return {p,v,edge,z,r}
+  }
+  function loop(...edges){
+    const list=edges.filter(([e])=>e).map(([edge,b])=>entity('ORIENTED_EDGE','*','*',edge,tf(b)))
+    return entity('EDGE_LOOP','('+list.join(',')+')')
+  }
+  function face(surface,bound,orientation,sense){
+    return entity('ADVANCED_FACE','('+entity('FACE_BOUND',bound,tf(orientation))+')',surface,tf(sense))
+  }
+  function solid(name,faces){
+    const shell=entity('CLOSED_SHELL','('+faces.join(',')+')')
+    solids.push(add("MANIFOLD_SOLID_BREP('"+name+"',"+shell+")"))
+  }
+  function band(lo,hi,curve,surface,orientation,sense){
+    const seam=entity('EDGE_CURVE',lo.v,hi.v,curve,'.T.')
+    return face(surface,loop([lo.edge,true],[seam,true],[hi.edge,false],[seam,false]),orientation,sense)
+  }
+  function shell(dz,rear){
+    const lo=ring(m.ri,m.start-m.near+dz),hi=ring(m.ro,m.end-m.near+dz)
+    const ellipse=entity('ELLIPSE',place(pt(0,m.c+dz),normal,backward),real(m.a),real(m.b))
+    return {lo,hi,surface:band(lo,hi,ellipse,entity('SURFACE_OF_REVOLUTION',ellipse,axis),rear,rear)}
+  }
+  function wall(lo,hi,direction,orientation,sense){
+    const line=entity('LINE',lo.p,entity('VECTOR',direction,'1.'))
+    const surface=entity('CYLINDRICAL_SURFACE',place(pt(0,lo.z),direction,radial),real(lo.r))
+    return band(lo,hi,line,surface,orientation,sense)
+  }
+  const front=shell(0,false),rear=shell(-m.thickness,true)
+  const faces=[front.surface,rear.surface,wall(front.hi,rear.hi,backward,false,true)]
+  if(m.ri)faces.push(wall(rear.lo,front.lo,forward,false,false))
+  solid('Reflector',faces)
+  if(assembly){
+    const a=lamp.arc
+    for(const key of ['outer','core']){
+      const r=a[key+'R'],h=a[key+'H'],lo=ring(r,0),hi=ring(r,h)
+      const cap=(q,top)=>face(entity('PLANE',place(pt(0,q.z),forward,radial)),loop([q.edge,top]),true,top)
+      solid('Xenon '+key,[wall(lo,hi,forward,true,true),cap(hi,true),cap(lo,false)])
+    }
+    const d=arcOffset(a),r=a.spotR
+    const sphere=entity('SPHERICAL_SURFACE',place(pt(0,d),forward,radial),real(r))
+    const pole=entity('VERTEX_LOOP',entity('VERTEX_POINT',pt(0,d-r)))
+    solid('Cathode spot',[face(sphere,pole,true,true)])
+  }
+  const mm=add('( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )')
+  const rad=add('( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )')
+  const sr=add('( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )')
+  const tol=add("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),"+mm+",'distance_accuracy_value','confusion accuracy')")
+  const ctx=add("( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(("+tol+")) GLOBAL_UNIT_ASSIGNED_CONTEXT(("+[mm,rad,sr].join(',')+")) REPRESENTATION_CONTEXT('3D','millimetres') )")
+  const rep=entity('ADVANCED_BREP_SHAPE_REPRESENTATION','('+[origin,...solids].join(',')+')',ctx)
+  add('SHAPE_DEFINITION_REPRESENTATION('+shape+','+rep+')')
+  add("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,("+product+"))")
+  return ['ISO-10303-21;','HEADER;', "FILE_DESCRIPTION(('LensGrid geometry in mm'),'2;1');",
+    "FILE_NAME('LensGrid.step','"+new Date().toISOString().slice(0,19)+"',('LensGrid'),('LensGrid'),'LensGrid','LensGrid','');",
+    "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",'ENDSEC;','DATA;',...rows,'ENDSEC;','END-ISO-10303-21;',''].join('\r\n')
+}
+
+return {mirrorSTEP}
+})();
+const {drawMirror}=(()=>{
+
+
+
+const blue='#245dd3',teal='#007f7a',amber='#d6750b',ink='#284366',gray='#647a96'
+const fmt=x=>miFmt(x,6)
+function drawMirror(canvas,m,lamp,view,angle,trace){
+  const W=canvas.clientWidth,H=canvas.clientHeight
+  if(!W||!H)return
+  const d=Math.min(3,window.devicePixelRatio||1),ctx=canvas.getContext('2d')
+  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d)
+  ctx.scale(d,d)
+  ctx.lineJoin=ctx.lineCap='round'
+  const small=W<520||H<220,fs=small?11:13,mid=H/2,margin=small?13:23
+  function path(pts,stroke,width=1,fill,dash=[]){
+    ctx.beginPath();ctx.moveTo(...pts[0])
+    for(let i=1;i<pts.length;i++)ctx.lineTo(...pts[i])
+    if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+    if(stroke){ctx.setLineDash(dash);ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();ctx.setLineDash([])}
+  }
+  function dot(x,y,r,color,border,width=1){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2)
+    if(color){ctx.fillStyle=color;ctx.fill()}
+    if(border){ctx.strokeStyle=border;ctx.lineWidth=width;ctx.stroke()}
+  }
+  function text(x,y,s,color=ink,align='center',size=fs,bold=false){
+    ctx.fillStyle=color;ctx.font=(bold?'600 ':'400 ')+size+'px Arial,"Microsoft YaHei",sans-serif'
+    ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y)
+  }
+  function legend(items){
+    let x=margin
+    for(const [s,color] of items){
+      dot(x+4,margin,4,color)
+      text(x+15,margin,s,ink,'left',fs)
+      x+=ctx.measureText(s).width+(small?26:39)
+    }
+  }
+  function dimension(x1,x2,y,s){
+    const x=(x1+x2)/2
+    path([[x1,y],[x2,y]],'#95a9c5')
+    for(const [u,t] of [[x1,1],[x2,-1]]){
+      path([[u,y-5],[u,y+5]],gray)
+      if(x2-x1>20)path([[u,y],[u+t*7,y-3],[u+t*7,y+3]],null,1,gray)
+    }
+    text(x,y-13,s,ink,'center',fs,true)
+  }
+  function axis(x1,x2){
+    path([[x1,mid],[x2,mid]],'#8499b6',1,null,[9,5,2,5])
+    path([[x2,mid],[x2-8,mid-4],[x2-8,mid+4]],null,1,gray)
+  }
+  if(view==='align'){
+    const a=lamp.arc,d=arcOffset(a),s=Math.max(.0001,Math.min(W*.68/a.outerH,(H-100)/(2*a.outerR)))
+    const x=(W-s*a.outerH)/2,b=x+s*a.outerH,t=mid-s*a.outerR
+    legend([['非核心区',blue],['核心区',teal],['阴极斑',amber]])
+    for(const [k,col,bg] of [['outer',blue,'#deebff'],['core',teal,'#acebe6']]){
+      const r=a[k+'R']*s,h=a[k+'H']*s
+      path([[x,mid-r],[x+h,mid-r],[x+h,mid+r],[x,mid+r]],col,1.6,bg)
+    }
+    dot(x+s*d,mid,s*a.spotR,'#ffcf71',amber,1.7)
+    axis(margin,W-margin)
+    path([[x,t-14],[x,H-margin]],blue,1.5,null,[5,4])
+    dot(x,mid,5,blue,'#fff',2);dot(x+s*d,mid,2.5,amber)
+    text(x-10,mid-13,'F₁',blue,'right',fs+3,true)
+    text(x,Math.max(margin+20,t-26),'左端面',blue,'center',fs,true)
+    text(W-margin,mid-17,m.axis,gray,'right')
+    dimension(x,b,H-16,'大圆柱长度  '+fmt(a.outerH)+' mm')
+    return
+  }
+  if(view==='spot'){
+    legend([['非核心区',blue],['核心区',teal],['阴极斑',amber]])
+    const pts=trace.points
+    if(!pts.length){text(W/2,mid,'焦面上没有反射能量',gray);return}
+    const extent=Math.max(.00001,pts.at(-1).r),s=Math.max(1,Math.min(W/2-40,mid-41))/extent
+    const x=W/2,R=s*extent
+    for(const k of [.25,.5,.75,1])dot(x,mid,R*k,'','#d6e1f0')
+    path([[x-R-6,mid],[x+R+6,mid]],'#869bbb')
+    path([[x,mid-R-6],[x,mid+R+6]],'#869bbb')
+    ctx.globalAlpha=.44
+    for(const p of pts){
+      ctx.fillStyle=arcColors[p.source];ctx.fillRect(x+p.x*s-1,mid-p.y*s-1,2,2)
+    }
+    ctx.globalAlpha=1
+    ctx.setLineDash([4,3]);dot(x,mid,trace.r80*s,null,ink,1.4);ctx.setLineDash([])
+    text(x,H-16,'虚线 R80 = '+fmt(trace.r80)+' mm   ·   外圈 '+fmt(extent)+' mm')
+    return
+  }
+  if(view==='solid'){
+    const {yaw,tilt}=angle
+    const sin=Math.sin(yaw),cos=Math.cos(yaw),st=Math.sin(tilt),ct=Math.cos(tilt)
+    const z0=(m.start+m.end-m.thickness)/2,ext=(m.depth+m.thickness)/2
+    const s=Math.max(.00001,Math.min((W-60)/(2*(m.ro*Math.abs(cos)+ext*Math.abs(sin))||1),(H-63)/(2*(m.ro+Math.abs(st)*ext))))
+    const project=(r,phi,z)=>{
+      const x=r*Math.cos(phi),y=r*Math.sin(phi),h=(z-z0)*cos-x*sin
+      return [W/2+(x*cos+(z-z0)*sin)*s,mid-(y*ct-h*st)*s,y*st+h*ct]
+    }
+    const facets=[]
+    function band(r1,z1,r2,z2,wall=false,rear=false){
+      for(let i=0;i<112;i++){
+        const t=i*Math.PI/56,t1=(i+1)*Math.PI/56,phi=(t+t1)/2
+        // Discard faces looking away from the camera before depth sorting.
+        const radial=-sin*ct*Math.cos(phi)+st*Math.sin(phi)
+        const front=(r2-r1)*cos*ct-(z2-z1)*radial
+        if((wall?(r1===m.ro?radial:-radial):rear?-front:front)<=0)continue
+        const q=[project(r1,t,z1),project(r1,t1,z1),project(r2,t1,z2),project(r2,t,z2)]
+        const light=(Math.cos(t+2.2)+1)/2
+        const l=wall?40+light*22:rear?51+light*18:68+light*23-8*r1/m.ro
+        const fill='hsl('+(wall?219:214)+','+(wall?51:73)+'%,'+l+'%)'
+        facets.push({p:q.map(([x,y])=>[x,y]),z:q.reduce((total,p)=>total+p[2],0),fill,grid:i%8===0})
+      }
+    }
+    for(let j=0;j<28;j++){
+      const lo=m.ri+(m.ro-m.ri)*j/28,hi=m.ri+(m.ro-m.ri)*(j+1)/28
+      for(const dz of [0,-m.thickness])band(lo,mirrorSag(m,lo)+dz,hi,mirrorSag(m,hi)+dz,false,!!dz)
+    }
+    for(const [r,z] of [[m.ro,m.end],[m.ri,m.start]])if(r)band(r,z,r,z-m.thickness,true)
+    for(const q of facets.sort((a,b)=>a.z-b.z)){
+      path(q.p,q.fill,1,q.fill)
+      if(q.grid)path([q.p[0],q.p[3]],'#12459655',.85)
+    }
+    legend([['镜口 Ø'+fmt(m.diameter),blue],['顶孔 Ø'+fmt(m.hole),ink]])
+    text(W/2,H-16,'拖动旋转   ·   双击复位',gray)
+    return
+  }
+  const L=small?29:55,B=small?38:70
+  const s=Math.max(.000001,Math.min((W-L-B)/(m.far+m.thickness),(H-100)/m.diameter))
+  const x0=L+(W-L-B-(m.far+m.thickness)*s)/2+m.thickness*s
+  const f=x0+m.near*s,g=x0+m.far*s,D=m.ro*s
+  const X=r=>x0+mirrorSag(m,r)*s
+  const p=[f,mid],q=[g,mid]
+  legend([['入射',amber],['反射',teal],['镜体',blue]])
+  if(W>430)text(W-margin,margin,'光轴  '+m.axis+'   →',gray,'right')
+  axis(Math.max(6,x0-m.thickness*s-25),Math.min(W-9,g+B-9))
+  for(const t of [-1,1]){
+    const curve=Array.from({length:81},(_,i)=>{
+      const r=m.ri+(m.ro-m.ri)*i/80
+      return [X(r),mid+t*r*s]
+    })
+    path([p,...curve],null,1,'#f7aa281a')
+    path([q,...curve],null,1,'#12b8ae12')
+    for(let i=0;i<=6;i++){
+      const r=m.ri+(m.ro-m.ri)*i/6
+      if(!r)continue
+      const hit=[X(r),mid+t*r*s]
+      path([p,hit],amber,1.25)
+      path([hit,q],i===6||i===0?'#008b86':'#27a3a585',i===6||i===0?1.3:1)
+    }
+    path([...curve,...curve.map(([x,y])=>[x-m.thickness*s,y]).reverse()],blue,1.2,'#82adf5')
+    path(curve,blue,2.3)
+  }
+  if(!small&&D>26){
+    const x=x0-m.thickness*s-23
+    path([[x,mid-D],[x,mid+D]],gray)
+    for(const y of [mid-D,mid+D])path([[x-4,y],[X(m.ro)-4,y]],'#97aec8',1,null,[4,3])
+    ctx.save();ctx.translate(x-13,mid);ctx.rotate(-Math.PI/2);text(0,0,'Ø '+fmt(m.diameter),gray);ctx.restore()
+  }
+  const ly=Math.max(margin+21,mid-D-25),labelX=Math.min(W-(small?66:112),Math.max(f+40,X(m.ro)+20))
+  if(g-f>100){
+    path([p,[labelX,ly+7]],'#bb7517',1.1,null,[4,3])
+    text(labelX,ly,small?'F₁ 左端面':'F₁ · 氙灯左端面',amber,'left',fs,true)
+  }else text(f-6,mid-15,'F₁',amber,'right',fs,true)
+  dot(f,mid,6,'#f89917','#fff',2)
+  dot(g,mid,5,teal,'#fff',2)
+  text(g,mid-17,'F₂',teal,'center',fs+2,true)
+  const y=Math.min(H-16,mid+Math.max(54,D+42))
+  for(const x of [f,g])path([[x,mid+9],[x,y]],'#9ab0cd',1,null,[4,5])
+  dimension(f,g,y,'焦点间距   '+fmt(m.spacing)+' mm')
+}
+
+return {drawMirror}
+})();
+const {initMirror}=(()=>{
+
+
+
+
+
+
+
+function initMirror({modal,toast,storage,lamp}){
+  const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
+  const press=(el,on)=>el.setAttribute('aria-pressed',String(on))
+  const fmt=(x,n=7)=>Number.isFinite(x)?miFmt(x,n):'—'
+  const xyz=a=>'('+a.map(v=>fmt(v,12)).join(', ')+')'
+  const canvas=$('miCanvas'),preview=$('miPreview')
+  let p={...mirrorDefaults},view='section',m,source,trace,drag
+  const angle={yaw:.7,tilt:.22}
+  try{
+    const saved=JSON.parse(localStorage.getItem(storage))
+    if(saved&&['foci','conic'].includes(saved.mode))p=mirrorInputs(saved)
+  }catch{}
+  function draw(){
+    if(!m||$('miPage').hidden)return
+    drawMirror(canvas,m,source,view,angle,trace)
+  }
+  function render(){
+    for(const b of all('[data-miview]'))press(b,b.dataset.miview===view)
+    const spot=view==='spot',align=view==='align',solid=view==='solid'
+    canvas.classList.toggle('interactive',solid)
+    canvas.setAttribute('aria-label',({section:'F₁ 至 F₂ 理想反射光路',solid:'椭球镜三维旋转预览',align:'两个圆柱左端面中心与第一焦点重合',spot:'第二焦平面光线落点'})[view])
+    $('miHeading').textContent=spot?'第二焦平面':'面型与光路'
+    $('miBadge').textContent=spot?'网页估算':'理论值'
+    $('miNote').textContent=spot?'只算一次理想镜面反射，忽略电极、泡壳、遮挡和多次反射。未运行 LightTools。':
+      '理想点源光路用于检查几何关系。实际氙灯有尺寸，焦斑请查看“焦面采样”。'
+    $('miMetrics').innerHTML=''
+    $('miStatus').textContent=''
+    if(!m)return
+    if(spot&&!trace)trace=mirrorTrace(m,source)
+    const metrics=spot?[
+      ['发射样本',trace.count,'条'],['镜面截获功率比',trace.intercepted*100,'%'],['到达焦面功率比',trace.planeFraction*100,'%'],['包围能量 R80',trace.r80,'mm']
+    ]:[
+      ...(p.mode==='foci'?[['顶点曲率半径 R',m.R,'mm'],['圆锥常数 K',m.K,'']]:[['顶点至 F₁',m.near,'mm'],['顶点至 F₂',m.far,'mm']]),
+      ['环带轴向深度',m.depth,'mm'],['收集立体角',m.omega,'sr']
+    ]
+    $('miMetrics').innerHTML=metrics.map(([label,v,unit])=>{
+      const s=fmt(v,spot?5:6)
+      return '<div class="metric"><span>'+label+'</span><div class="'+(s.length>(unit?7:9)?'longValue':'')+'" title="'+fmt(v,14)+'">'+s+'<small>'+unit+'</small></div></div>'
+    }).join('')
+    const messages=spot?['击中镜面 '+trace.hitCount+' 条','到达焦面 '+trace.points.length+' 条','反射率 '+fmt(m.rho)+'%']:
+      align?['左端面中心与 F₁ 重合','球心沿 '+m.axis+' 偏移 '+fmt(arcOffset(source.arc))+' mm']:
+      solid?['旋转椭球面','轴向厚度 '+fmt(m.thickness)+' mm','镜口朝 '+m.axis]:
+      ['双柱一球','F₁ 发出 → F₂ 会聚','近轴放大率 |M| = '+fmt(m.mag)]
+    $('miStatus').innerHTML=messages.map((s,i)=>'<span><i>'+icon((spot?['mirror','points','pulse']:align?['locate','sphere']:solid?['cube','ruler','locate']:['arc','mirror','ruler'])[i])+'</i>'+s+'</span>').join('')
+    draw()
+  }
+  function refresh(){
+    source=lamp.assembly()
+    const result=solveMirror(p,source)
+    m=result.m;trace=null
+    const errs=result.errs
+    for(const el of all('[data-mi]'))el.setAttribute('aria-invalid',String(!!errs[el.dataset.mi]))
+    $('miError').hidden=!!m;canvas.hidden=!m
+    $('miError').textContent=Object.values(errs).join('\n')
+    $('miExport').disabled=$('miDetails').disabled=!m
+    $('miLock').innerHTML='<i>'+icon('check')+'</i>双柱左端面中心 = 第一焦点 F₁'
+    $('miAxis').textContent=(lamp.isComposite()?'灯轴 ':'组合副本 · ')+source.axis
+    const list=[['镜顶点 V',m?.vertex],['左端面 F₁',m?.left],['远焦点 F₂',m?.f2],['阴极斑球心',m?.spot]]
+    $('miPositions').innerHTML='<b>坐标 (mm)</b><b>X</b><b>Y</b><b>Z</b>'+list.map(([k,v])=>'<span>'+k+'</span>'+(v||[null,null,null]).map(x=>'<span title="'+fmt(x,14)+'">'+fmt(x,6)+'</span>').join('')).join('')
+    if(m)try{localStorage.setItem(storage,JSON.stringify(mirrorInputs(p)))}catch{}
+    render()
+  }
+  function sync(){
+    for(const el of all('[data-mi]')){
+      const value=p[el.dataset.mi]
+      el.value=Number.isFinite(value)?miFmt(value,14):''
+    }
+    for(const row of all('[data-mifields]'))row.hidden=row.dataset.mifields!==p.mode
+    for(const b of all('[data-mimode]'))press(b,b.dataset.mimode===p.mode)
+    refresh()
+  }
+  for(const el of all('[data-mi]'))el.oninput=()=>{
+    p[el.dataset.mi]=el.valueAsNumber
+    refresh()
+  }
+  for(const b of all('[data-mimode]'))b.onclick=()=>{
+    const mode=b.dataset.mimode
+    if(mode===p.mode)return
+    if(!m){toast('请先修正输入参数，再切换定义方式');return}
+    p=mirrorInputs({...m,mode})
+    sync()
+  }
+  for(const b of all('[data-miview]'))b.onclick=()=>{view=b.dataset.miview;render()}
+  canvas.onpointerdown=e=>{
+    if(view!=='solid'||!m)return
+    drag={x:e.clientX,y:e.clientY,...angle};canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||view!=='solid')return
+    angle.yaw=drag.yaw+(e.clientX-drag.x)*.012
+    angle.tilt=Math.max(-1.4,Math.min(1.4,drag.tilt+(e.clientY-drag.y)*.012))
+    draw()
+  }
+  canvas.onlostpointercapture=canvas.onpointercancel=canvas.onpointerup=()=>{drag=null}
+  canvas.ondblclick=()=>{angle.yaw=.7;angle.tilt=.22;draw()}
+  function full(on){
+    preview.classList.toggle('miFull',on)
+    press($('miExpand'),on)
+    $('miExpand').firstElementChild.innerHTML=icon(on?'collapse':'expand')
+    $('miExpand').setAttribute('aria-label',on?'退出全屏预览':'全屏反射镜预览')
+  }
+  $('miExpand').onclick=()=>full(!preview.classList.contains('miFull'))
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&preview.classList.contains('miFull'))full(false)})
+  new ResizeObserver(draw).observe(canvas.parentElement)
+  $('miLamp').onclick=()=>{lamp.showComposite();$('goXe').click()}
+  $('miPlace').onclick=()=>{
+    const axes=['+Z','-Z','+X','-X','+Y','-Y']
+    const inputs=['x','y','z'].map(k=>'<label>第一焦点 '+k.toUpperCase()+'<span class="box"><input id="miCoord'+k+'" type="number" step="any" value="'+(Number.isFinite(source[k])?source[k]:'')+'"><em>mm</em></span></label>').join('')
+    modal('定位氙灯与椭球镜','<p>以下坐标同时定位第一焦点和两个圆柱的左端面中心。镜口朝向阳极，镜体随氙灯一起移动。</p><div class="row miPlaceGrid">'+inputs+
+      '<label>阴极 → 阳极<span class="box select"><select id="miDirection">'+axes.map(a=>'<option'+(a===source.axis?' selected':'')+'>'+a+'</option>').join('')+'</select><i>'+icon('chevron')+'</i></span></label></div>'+
+      '<p>应用后同步更新“氙灯建模”中的双柱一球模型及导出光线的全局坐标。</p><div id="miEditError" class="errors" role="alert" hidden></div>','应用位置',()=>{})
+    $('ok').onclick=()=>{
+      const model={...source,axis:$('miDirection').value}
+      for(const k of ['x','y','z'])model[k]=$('miCoord'+k).valueAsNumber
+      const err=Object.values(xeErrors(model))[0]
+      if(err){$('miEditError').hidden=false;$('miEditError').textContent=err;return}
+      lamp.setAssembly(model);$('modal').close();refresh();toast('已同步氙灯左端面与第一焦点')
+    }
+  }
+  $('miReset').onclick=()=>modal('重置椭球镜','<p>恢复示例镜面、厚度和反射率，保留当前氙灯坐标、尺寸和切趾数据。</p>','确认重置',()=>{
+    p={...mirrorDefaults};view='section';sync()
+  })
+  $('miLoad').onclick=()=>$('miFile').click()
+  $('miFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value=''
+    if(!f)return
+    try{
+      if(f.size>16*1024*1024)throw Error('文件超过 16 MB')
+      const next=readMirrorJSON(await f.text())
+      modal('导入组合模型','<p>将同时更新反射镜和氙灯，重新计算坐标及面型。镜口直径 '+fmt(next.p.diameter)+' mm，灯轴 '+next.lamp.axis+'。如需保留旧设计，请先导出组合 JSON。</p>','确认导入',()=>{
+        p=next.p;lamp.setAssembly(next.lamp);view='section';sync();toast('已导入氙灯与反射镜')
+      })
+    }catch(error){toast(error instanceof SyntaxError?'文件不是有效的 JSON':'导入失败，'+error.message)}
+  }
+  const help='<h3>先定位氙灯，再设置反射镜</h3><p>共用的左端面中心固定在 F₁。选择“位置与轴向”设置全局坐标，或在“氙灯建模”里编辑双柱一球、功率比和角度切趾。若原光源为单体，镜面页使用同位置的双柱一球副本，点击“编辑氙灯”切换为组合模型。</p>'+
+    '<h3>面型约定</h3><p>从镜面理论顶点 V 沿灯轴到 F₁、F₂ 的距离分别为 f₁ 和 f₂，开孔后仍沿用这个顶点。V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w，w 为阴极指向阳极的单位向量。左侧指局部光轴的起点。</p>'+
+    '<p>a = (f₁ + f₂)/2，b² = f₁ f₂，e = (f₂ − f₁)/(f₂ + f₁)，R = b²/a，K = −e²。镜面满足 r² = 2Rz − (1 + K)z²，z 从 V 起算。仅取近顶点到赤道前的部分，镜口直径小于 2b，顶孔直径可设为 0。背面由正面逆灯轴平移 t 得到。</p>'+
+    '<h3>参数与估算的范围</h3><p>初始焦距 20、680 mm，镜口 150 mm、顶孔 45 mm、轴向厚度 3 mm、反射率 86% 均为可改示例。请按实物尺寸和波段更新。收集立体角按 F₁ 处的几何视角计算，不能直接用作配光效率。</p>'+
+    '<p>焦面采样采用当前双柱一球与角度切趾，最多重采样 2 万条发射光线。只统计命中有效镜面且反射后能到达 F₂ 平面的光线，按光线权重和恒定反射率计算功率比。R80 以 F₂ 为圆心包围到达功率的 80%。没有计入直达光、遮挡、散射、多次反射或波长依赖。三维预览使用离散网格，STEP 使用解析曲面。</p>'
+  $('miHelp').onclick=$('miInfo').onclick=()=>modal('椭球反射镜使用说明',help)
+  $('miDetails').onclick=()=>{
+    const data=[['理论顶点 V',xyz(m.vertex)],['第一焦点 F₁ / 左端面',xyz(m.f1)],['第二焦点 F₂',xyz(m.f2)],['球心',xyz(m.spot)],['椭球中心',xyz(m.center)],['光轴',m.axis],['顶点至 F₁ / F₂',fmt(m.near,12)+' / '+fmt(m.far,12)],['长半轴 a / 短半轴 b',fmt(m.a,12)+' / '+fmt(m.b,12)],['偏心率 e',fmt(m.e,12)],['顶点半径 R',fmt(m.R,12)],['圆锥常数 K',fmt(m.K,12)],['内缘 / 外缘矢高',fmt(m.start,12)+' / '+fmt(m.end,12)],['从阴极方向起算的极角',fmt(m.alpha)+'° 至 '+fmt(m.beta)+'°'],['F₂ 边缘会聚半角',fmt(m.outputAngle)+'°']]
+    modal('建模参数 · mm','<p>全局坐标按 X、Y、Z 排列。曲率半径按局部镜口朝正轴为正。请核对外部软件坐标及符号。</p><div class="miData">'+data.map(([k,v])=>'<b>'+k+'</b><span>'+v+'</span>').join('')+'</div>')
+  }
+  function save(kind){
+    const [data,name,type]={
+      assembly:[()=>[mirrorSTEP(m,source,true)],'Assembly.step','model/step'],
+      mirror:[()=>[mirrorSTEP(m,source)],'Reflector.step','model/step'],
+      rays:[()=>Array.from(xeFile(source)),'Xenon.txt','text/plain'],
+      profile:[()=>[mirrorProfile(m)],'Profile.csv','text/csv'],
+      json:[()=>[mirrorJSON(p,source)],'Mirror.json','application/json']
+    }[kind]
+    try{
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob(data(),{type}))
+      a.download='LensGrid_'+name
+      document.body.append(a);a.click();a.remove()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+      toast('已生成 '+a.download)
+    }catch{toast('生成失败，请检查参数或减少光线数量')}
+  }
+  $('miExport').onclick=()=>{
+    const list=[['assembly','cube','装配参考模型 (.step)','镜体、两个圆柱和阴极斑球 · 用于核对左端面与 F₁'],
+      ['mirror','mirror','反射镜实体 (.step)','解析椭球面与背面、顶孔 · 单位 mm'],
+      ['rays','lamp','组合氙灯光线 (.txt)','ASCII RDF 2.0 · '+source.count+' 条 · 起点 μm · 含角度分布'],
+      ['profile','sheet','镜面轮廓 (.csv)','257 点 · 半径、前后矢高、全局坐标与法线'],
+      ['json','code','组合参数 (.json)','含氙灯、切趾及镜面设置，可导入恢复']]
+    modal('导出氙灯与椭球镜','<p>F₁ = 左端面中心 '+xyz(m.f1)+' mm，光轴 '+m.axis+'。所有文件使用同一个全局坐标系。</p><div class="xeDownloads">'+list.map(([k,ic,title,detail])=>'<button data-misave="'+k+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+detail+'</small></span><i>'+icon('download')+'</i></button>').join('')+'</div>'+
+      '<p class="xeFine">STEP 只含几何。装配中的三个发光区实体互相嵌套，仅供对位。做追迹时请用反射镜单体和光线 TXT，在 LightTools 中给凹面设置反射属性，避免重复平移。尚未在 LightTools 9.0 实机验证。</p>','关闭')
+    for(const b of all('[data-misave]'))b.onclick=()=>save(b.dataset.misave)
+  }
+  sync()
+  return {refresh,exitFull:()=>full(false)}
+}
+
+return {initMirror}
 })();
 
 
@@ -2759,26 +3495,30 @@ $('ltb').onclick=()=>{
 
 
 const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
-function openCategory(isXe){
+
+const mirror=initMirror({modal,toast,storage:storage+'.mirror',lamp})
+const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror']]
+function openCategory(page){
   menu(false)
   if(document.body.classList.contains('full'))toggleFull()
   lamp.exitFull()
-  for(const id of ['lensPage','lensActions'])$(id).hidden=isXe
-  for(const id of ['xePage','xeActions'])$(id).hidden=!isXe
-  press($('goLens'),!isXe)
-  press($('goXe'),isXe)
-  if(isXe)lamp.refresh()
+  mirror.exitFull()
+  for(const [name,id,button] of categories){
+    $(id+'Page').hidden=$(id+'Actions').hidden=name!==page
+    press($(button),name===page)
+  }
+  if(page==='mirror')mirror.refresh()
+  else if(page==='xenon')lamp.refresh()
   else {fitInputs();plot()}
 }
-for(const id of ['goLens','goXe'])$(id).onclick=()=>{
-  const isXe=id==='goXe'
-  try{history.replaceState(null,'',isXe?'#xenon':'#integrator')}catch{}
-  openCategory(isXe)
+for(const [page,,button] of categories)$(button).onclick=()=>{
+  try{history.replaceState(null,'','#'+page)}catch{}
+  openCategory(page)
 }
 function openRequestedCategory(){
   const angle=location.hash==='#xenon-angle'
   const arc=location.hash==='#xenon-composite'
-  openCategory(arc||angle||location.hash==='#xenon')
+  openCategory(arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
   if(arc)lamp.showComposite()
   if(angle)lamp.showAngle()
 }

@@ -631,3 +631,95 @@ body.xeFullscreen{overflow:hidden}
 .arcSummary span{overflow-wrap:anywhere}
 .arcSummary>*:nth-child(4n),.arcSummary>*:nth-child(4n-1){text-align:right}
 @media(max-width:520px){.arcSummary{font-size:.8rem;gap:6px}}
+
+/* Reflector workbench */
+#miPage{--space:clamp(8px,1.55dvh,18px);--py:clamp(9px,1.95dvh,22px);--pad:clamp(14px,1.6vw,22px)}
+#miWork,#miInputs,#miPreview{display:flex;flex-direction:column;min-height:0;min-width:0;gap:var(--gap)}
+#miInputs .panel{padding-block:var(--py)}
+#miInputs .panel:first-child{flex-grow:1.6}
+#miInputs .segments{margin:0}
+#miInputs .segments button{height:calc(var(--h) - 6px)}
+#miInputs .fields{margin-top:var(--space);gap:var(--space)}
+#miInputs .box{margin-top:clamp(3px,.7dvh,8px)}
+#miInputs .positionBtn{min-height:var(--h)}
+#miPositions{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:clamp(4px,1.25dvh,13px) 6px;font-size:.88rem;text-align:right;overflow-wrap:anywhere;color:#223651}
+#miPositions b{font-weight:500;color:var(--sub);font-size:.825rem}
+#miPositions :nth-child(4n+1){text-align:left}
+#miPositions span:nth-child(n+9):nth-child(-n+12){color:var(--blue);font-weight:600}
+#miPreview{flex:1;isolation:isolate;overflow:hidden;gap:0}
+#miPreview .stage{display:grid;place-items:center;background:radial-gradient(circle,#d6e0ed .85px,transparent 1.05px) center center/19px 19px,#f8fafe}
+#miPreview .tools{margin-left:auto}
+#miPreview.miFull{position:fixed;inset:0;z-index:30;border-radius:0;height:100dvh}
+body:has(.miFull){overflow:hidden}
+#miError{margin:15px;max-width:92%;white-space:pre-line}
+#miCanvas{position:absolute;inset:0;width:100%;height:100%}
+#miCanvas.interactive{cursor:grab;touch-action:none}
+#miCanvas.interactive:active{cursor:grabbing}
+#miStatus{padding-block:5px;gap:6px 14px;line-height:1.4}
+#miStatus i{color:var(--blue)}
+#miMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-block:clamp(8px,2.5dvh - 5px,20px)}
+#miMetrics .longValue{font-size:clamp(.95rem,1.42vw,1.4rem)}
+.miData{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;text-align:right;font-size:.91rem;margin:16px 0;overflow-wrap:anywhere}
+.miData b{font-weight:500;color:var(--sub);text-align:left}
+.miPlaceGrid{margin:16px 0;gap:12px}
+#miEditError{margin-top:8px}
+@media(min-width:900px){
+ #miInputs{overflow:auto;scrollbar-width:thin}
+}
+@media(min-width:900px) and (max-height:720px){
+ #miPage{--space:7px;--py:9px;--h:32px}
+ #miInputs .heading{min-height:23px}
+ #miInputs .box{margin-top:3px}
+ #miInputs .positionBtn{padding-block:4px}
+ #miPositions{row-gap:5px}
+}
+@media(min-width:900px) and (max-height:595px){
+ #miPage{--space:5px;--py:6px;--h:28px}
+ #miInputs .heading{min-height:21px}
+ #miInputs .box{margin-top:2px}
+ #miInputs .positionBtn{padding-block:2px}
+ #miInputs label,#miPositions{font-size:.83rem}
+ #miPositions{row-gap:3px}
+ #miInputs .formula{padding-block:0}
+}
+@media(max-width:1190px){
+ .actions .bare span,.actions .separator{display:none}
+ #miPreview nav{gap:17px}
+ #miPreview nav button{gap:5px}
+}
+@media(max-width:1060px){
+ #miPreview nav i,.categories i{display:none}
+ #miMetrics .metric{padding-left:7px}
+ #miMetrics .metric:first-child{padding-left:0}
+ #miMetrics .metric small{font-size:.78rem;margin-left:3px}
+ #miPreview .viewHead{padding-inline:14px}
+ #miPreview nav button{font-size:.88rem}
+}
+@media(width < 900px){
+ #miWork{grid-row:1}
+ #miPreview{height:clamp(330px,49svh,520px);flex:auto}
+ #miInputs{display:grid;grid-template-columns:1fr 1fr}
+ #miInputs .box input{font-size:1rem}
+}
+@media(max-width:730px){
+ #miInputs{display:flex}
+ #miExport i{display:none}
+ #miPreview .viewHead{gap:4px;padding-inline:9px}
+ #miPreview nav{gap:clamp(5px,2.3vw,15px)}
+ #miPreview nav button{font-size:clamp(.73rem,3.18vw,.86rem);padding-inline:0}
+ #miPreview .tools button{min-width:24px}
+ #miMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 10px;margin-block:15px}
+ #miMetrics .metric:nth-child(odd){padding-left:0}
+ #miMetrics .metric:nth-child(even){padding-left:16px}
+ #miStatus{padding:8px 12px;font-size:.8rem;gap:3px 9px}
+ #miStatus i{display:none}
+ #miPage .heading{gap:8px}
+ #miPage .tag{font-size:.72rem;padding:3px 5px}
+ #miPage .formula{font-size:.82rem}
+}
+@media(max-width:360px){
+ #miPreview nav{gap:5px}
+ #miPreview nav button{font-size:.68rem}
+ .categories button{font-size:.84rem}
+ #miPage .tag{display:none}
+}
