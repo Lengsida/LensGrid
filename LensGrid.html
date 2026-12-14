@@ -1,0 +1,2790 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LensGrid · 光学积分器与氙灯建模 · 离线版</title>
+<meta name="description" content="光学积分器阵列设计和氙灯等效光源建模，导出 LightTools 建模数据。">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGZpbGw9IiMyMzYwZWIiIGQ9Ik0xOC41LjlhMyAzIDAgMCAxIDMgMGwxNS43IDlhMyAzIDAgMCAxIDEuNSAyLjZ2MTguNmEzIDMgMCAwIDEtMS41IDIuNmwtMTUuNyA5YTMgMyAwIDAgMS0zIDBsLTE1LjctOWEzIDMgMCAwIDEtMS41LTIuNlYxMi41YTMgMyAwIDAgMSAxLjUtMi42eiIvPgo8cGF0aCBmaWxsPSIjNTE5MGZmIiBkPSJtMjAgMSAxNy44IDEwLjFMMjAgMjEuNyAyIDExLjF6Ii8+CjxwYXRoIGZpbGw9IiMxOTQ2YzkiIGQ9Ik0yMCAyMS43IDM4LjcgMTF2MjAuMWMwIDEtLjYgMi4xLTEuNSAyLjZMMjAgNDMuNFoiLz4KPGcgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDE5LjUgMTIgNyAxMi03TTggMjUuM2wxMiA3IDEyLTciLz48cGF0aCBkPSJtOCAxMy44IDEyLTYuNSAxMiA2LjUtMTIgNi44eiIgZmlsbD0id2hpdGUiLz48L2c+Cjwvc3ZnPgo=" type="image/svg+xml">
+<style>
+:root{
+ --ink:#152138;--text:#344259;--sub:#65748b;--line:#dfe5ee;--blue:#235fea;--pale:#eef5ff;
+ --gap:20px;--pad:22px;--h:40px;--radius:15px;
+ font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;
+ color:var(--ink);background:#f3f6fb;font-variant-numeric:tabular-nums;
+}
+*{box-sizing:border-box}
+body,h2,p{margin:0}
+[hidden]{display:none!important}
+button,input,select{font:inherit;font-variant-numeric:tabular-nums;color:inherit;outline:none;border:0;background:none;margin:0;padding:0;min-width:0}
+button,select,input[type=checkbox],input[type=range]{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;line-height:1.3;white-space:nowrap;font-size:.90625rem;font-weight:500;transition:background .14s,color .14s,box-shadow .14s,border-color .14s;border-radius:8px}
+button:focus-visible,summary:focus-visible,#plot:focus-visible,input[type=range]:focus-visible,input[type=checkbox]:focus-visible,tr:focus-visible{outline:2px solid #76a3ff;outline-offset:2px}
+button:disabled{cursor:default;opacity:.48}
+button:not(:disabled):active{filter:brightness(.94)}
+svg{display:block}
+i{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:none;font-style:normal}
+i svg{width:100%;height:100%}
+i.small{width:15px;height:15px}
+.siteHead{background:white;border-bottom:1px solid var(--line)}
+.top,main{width:100%;max-width:1650px;margin:auto;padding-inline:clamp(20px,2.65vw,48px)}
+.top,.identity,.actions,.between,.viewHead,nav,.tools,.zoom,.status,.heading,h2,.footnote,.valid,.dialogTop,#dialogActions,.rotate,.check,.box,.segments,.shapes,.menu button,.status>span{display:flex;align-items:center}
+.top{justify-content:space-between;height:76px}
+.identity{gap:11px}
+.identity strong{font-family:Arial,sans-serif;font-weight:750;letter-spacing:-1px;font-size:1.55rem;color:#101e3b}
+.identity img{width:35px;height:39px}
+.title{font-weight:600;letter-spacing:.025em;border-left:1px solid #d7dfe9;padding-left:20px;margin-left:8px;font-size:1.0625rem;color:#344158;line-height:23px}
+.actions{gap:12px}
+.separator{width:1px;height:19px;background:var(--line);margin:0 3px;flex:none}
+.bare,.outline,.primary{height:var(--h);padding-inline:16px;gap:8px}
+.bare,.outline{color:var(--text)}
+.bare{padding-inline:7px}
+.bare:hover,.fold:hover,.formula:hover,#close:hover,.zoom button:hover{background:#f2f5fa;color:var(--blue)}
+.outline{border:1px solid #d4dce7;background:white;box-shadow:0 1px 2px #132b5006}
+.outline:hover{border-color:#9eb9f0;color:var(--blue)}
+.primary{background:var(--blue);color:white;box-shadow:0 2px 4px #1555cc20;font-weight:600}
+.primary:not(:disabled):hover{background:#164ed6}
+.exportWrap,.hint{position:relative}
+.menu{position:absolute;top:calc(100% + 10px);right:0;z-index:10;padding:6px;background:#fff;box-shadow:0 8px 40px #10254c20;border:1px solid var(--line);border-radius:12px}
+.menu button{gap:12px;padding:13px 14px;text-align:left;width:100%;justify-content:flex-start}
+.menu button i{color:var(--blue);width:22px;height:22px}
+.menu button:hover{background:var(--pale)}
+.menu small{display:block;color:var(--sub);font-size:.8125rem;margin-top:4px}
+main{display:grid;grid-template-columns:clamp(340px,26.5vw,404px) minmax(0,1fr);gap:var(--gap);padding-top:24px;padding-bottom:24px}
+#inputs,#workspace{min-width:0;display:flex;flex-direction:column;gap:var(--gap)}
+.card{border:1px solid var(--line);border-radius:var(--radius);background:white;box-shadow:0 2px 5px rgba(24,49,91,.035)}
+.panel,.results{padding:20px var(--pad)}
+.heading{gap:12px;min-height:28px}
+h2{font-size:1.085rem;font-weight:650;gap:10px;letter-spacing:.015em}
+h2 i{color:var(--blue);width:22px;height:22px}
+.fold,.formula{margin-left:auto;color:var(--sub)}
+.fold{width:28px;height:28px;margin-right:-5px}
+.fold[aria-expanded=true]{transform:rotate(180deg)}
+.fields{display:grid;grid-template-columns:100%;gap:17px;margin-top:18px}
+.caption,label{font-size:.9rem;line-height:1.4;color:var(--text);font-weight:500}
+label{display:block;min-width:0}
+.shapes,.box,.segments{margin-top:8px}
+.shapes{gap:10px}
+.shapes button{height:74px;font-size:.875rem;flex:1;flex-direction:column;gap:6px;border:1px solid #d6dfea;color:#43536b;border-radius:9px}
+.shapes i{width:26px;height:26px}
+.shapes button:hover{border-color:#91b4ff}
+.shapes [aria-pressed=true]{color:var(--blue);border-color:var(--blue);background:#eff5ff;box-shadow:inset 0 0 0 .5px var(--blue);font-weight:600}
+.shapes [aria-pressed=true] svg{fill:#dbe9ff}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.between,.viewHead,.status,.dialogTop{justify-content:space-between}
+.box{height:var(--h);border:1px solid #d3dce8;border-radius:8px;color:#16243c;background:#fff;position:relative;font-size:.953rem;transition:border-color .15s,box-shadow .15s;line-height:normal;font-weight:450;box-shadow:0 1px 2px #1b335405;cursor:text}
+.box:hover{border-color:#a4b6ce}
+.box:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #235fea14}
+.box input,select{width:100%;padding:0 12px;height:100%}
+select{appearance:none;padding-right:30px;font-size:.9325rem}
+.select i{position:absolute;right:10px;width:16px;pointer-events:none;color:var(--sub)}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{appearance:none;margin:0}
+.box em{font-style:normal;padding-right:12px;color:var(--sub);font-size:.853rem;line-height:1;white-space:nowrap}
+.box em:first-child{padding:0 0 0 12px}
+.box:has(em) input{padding-right:4px}
+.box:has(input:disabled){background:#f4f6fa;color:#78869b;cursor:default}
+.box:has(input:disabled) input{font-size:1.25rem;-webkit-text-fill-color:#647289;opacity:1}
+.box:has(input[readonly]){background:#f0f6ff;color:#1a54ca;border-color:#ccdff9}
+.box:has([aria-invalid=true]){border-color:#d95b43;background:#fff9f7}
+.counter button{color:#51607a;width:36px;height:100%;flex:none}
+.counter button:hover:not(:disabled){color:var(--blue);background:#eef5ff}
+.counter i{width:17px}
+.counter input{text-align:center;padding:0}
+.rotate{gap:14px;justify-content:space-between}
+.rotate .box{width:73px;margin:0;height:35px}
+.rotate input[type=range]{appearance:none;height:4px;flex:1;border-radius:8px;background:linear-gradient(to right,var(--blue) var(--degree,50%),#e2e8f2 var(--degree,50%))}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#fff;border:2px solid var(--blue);width:15px;height:15px;border-radius:50%;box-shadow:0 1px 4px #123a7340}
+input[type=range]::-moz-range-thumb{border-radius:50%;background:#fff;border:2px solid var(--blue);width:12px;height:12px}
+.segments{padding:4px;border-radius:9px;background:#f0f3f8}
+.segments button{height:32px;flex:1;border-radius:6px;color:#4f5f77;font-size:.875rem}
+.segments button:hover{color:var(--blue)}
+.segments button[aria-pressed=true]{background:white;color:var(--blue);font-weight:600;box-shadow:0 1px 4px #263e721a}
+.check{font-size:.79rem;color:#5a6a81;gap:4px;cursor:pointer}
+.check input{width:14px;height:14px;accent-color:var(--blue)}
+.valid{gap:7px;color:#118460;font-size:.875rem;font-weight:500;line-height:1.4}
+.valid i{width:17px;height:17px}
+.errors{font-size:.875rem;color:#b83523;background:#fff3ee;padding:10px 12px;border-radius:6px}
+.micro{color:var(--sub);font-size:.815rem;align-self:end;padding-bottom:2px}
+#preview{flex:1;display:flex;flex-direction:column;min-height:540px;isolation:isolate;overflow:hidden}
+.viewHead{min-height:58px;padding:0 20px;border-bottom:1px solid var(--line);gap:12px;z-index:2}
+nav{align-self:stretch;gap:25px}
+nav button{color:#5f6e84;height:100%;border-radius:0;position:relative;font-size:.95rem;gap:8px;font-weight:500;padding:0 2px}
+nav button[aria-pressed=true]{color:var(--blue);font-weight:600}
+nav button[aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;border-radius:2px;background:var(--blue);height:3px}
+nav button:hover{color:var(--blue)}
+.tools{gap:6px}
+.tools button{color:#596a82;min-width:33px;height:33px;border-radius:7px}
+.tools button:hover,.tools button[aria-pressed=true]{background:#edf4ff;color:var(--blue)}
+.tools .separator{margin:0 6px}
+.stage{position:relative;flex:1;background:#f8fafe;overflow:hidden}
+#drawing,#tableWrap,#empty,#plot{position:absolute;inset:0;width:100%;height:100%}
+#drawing.dotted{background:radial-gradient(circle,#d6e0ed 0.85px,transparent 1.05px) center center / 19px 19px}
+#plot{user-select:none;touch-action:none;cursor:grab;outline-offset:-3px}
+#plot.drag{cursor:grabbing}
+[data-cell]{cursor:pointer}
+[data-cell]:hover .rim{stroke:#1b60ec;stroke-width:2}
+.zoom{position:absolute;bottom:17px;right:18px;padding:3px;background:#fff;box-shadow:0 2px 6px #1d38610d;border:1px solid #d9e1ec;border-radius:9px;gap:1px}
+.zoom button{color:#41536d;height:30px;min-width:31px;border-radius:5px}
+.zoom i{width:17px;height:17px}
+#zoomLabel{font-size:.84rem;min-width:51px;color:var(--ink)}
+.zoom .separator{height:16px;margin:0 4px}
+#empty{display:flex;text-align:center;align-items:center;justify-content:center;color:var(--sub);font-size:.925rem;padding:30px;background:#f7faff}
+.status{padding:0 22px;min-height:47px;border-top:1px solid var(--line);gap:10px;color:#54657c;font-size:.863rem;flex-wrap:wrap}
+.status>span{gap:8px}
+.status b{font-weight:550;color:#253856}
+.status i{width:16px;height:16px}
+.status .selected{width:11px;height:11px;background:#a8ceff;border-radius:3px;box-shadow:inset 0 0 0 1.4px #2264eb}
+.status .separator{margin:0 6px;height:15px}
+#tableWrap{overflow:auto;background:white}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:.9rem;white-space:nowrap}
+th,td{padding:11px 22px;border-bottom:1px solid #e8edf5}
+th{position:sticky;top:0;background:#f3f6fa;font-weight:500;color:var(--sub)}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f5f9ff}
+tbody tr.active{color:var(--blue);background:#ebf3ff}
+body.full{overflow:hidden}
+.full #preview{position:fixed;inset:0;border-radius:0;min-height:0;z-index:30;height:100dvh}
+.results{padding:19px 24px 16px}
+.tag{font-size:.79rem;font-weight:500;color:#235fcf;background:#edf4ff;padding:3px 9px;border-radius:6px}
+.formula{font-size:.86rem;gap:5px;padding:4px}
+.formula i,.footnote i{width:16px;height:16px}
+#metrics{display:grid;grid-template-columns:repeat(4,1fr);margin:20px 0}
+.metric{padding-left:clamp(15px,2vw,36px);min-width:0;border-left:1px solid #e4e9f1}
+.metric:first-child{border-left:none;padding:0}
+.metric>span{font-size:.906rem;font-weight:450;color:#5e6f87;display:block;line-height:1.25}
+.metric div{font:600 clamp(1.44rem,2vw,1.975rem)/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.025em;margin-top:10px;white-space:nowrap}
+.metric:first-child div{color:var(--blue)}
+.metric div small{font-size:.91rem;letter-spacing:0;color:#62728b;margin-left:6px;font-weight:400}
+.metric .longValue{font-size:1.2rem;letter-spacing:-.03em}
+.footnote{gap:7px;border-top:1px solid #e7ecf3;padding-top:13px;color:#677891;font-size:.844rem}
+dialog{border:none;width:min(560px,94%);max-height:88dvh;border-radius:16px;box-shadow:0 20px 80px #10244638;padding:0;color:var(--ink)}
+dialog::backdrop{background:#101e375e;backdrop-filter:blur(2px)}
+.dialogTop{position:sticky;top:0;background:#fff;padding:18px 24px;border-bottom:1px solid var(--line)}
+#close{width:32px;height:32px;color:var(--sub)}
+#dialogContent{padding:20px 24px;font-size:.945rem;line-height:1.8;color:#475773}
+#dialogContent h3{font-size:1rem;color:var(--ink);margin:15px 0 5px}
+#dialogContent h3:first-child{margin-top:0}
+#dialogContent .math{padding:10px 14px;border-radius:8px;background:#f1f6ff;color:#1c51ad;margin:8px 0;overflow-wrap:anywhere}
+#dialogContent a{color:#225fea}
+#dialogActions{padding:15px 24px;gap:10px;justify-content:flex-end;border-top:1px solid var(--line)}
+#toast{background:#142747;color:#fff;padding:11px 20px;position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:9px;max-width:90%;width:max-content;z-index:40;box-shadow:0 5px 20px #20354e21;font-size:.94rem}
+@media (hover:hover){.tools .hint:hover:after{content:attr(aria-label);position:absolute;top:calc(100% + 7px);background:#203249;color:white;right:-3px;border-radius:5px;padding:5px 8px;font-size:.8rem;pointer-events:none}}
+@media(max-width:1150px){
+ :root{--gap:15px;--pad:17px}
+ .top,main{padding-inline:18px}
+ .viewHead{padding-inline:14px}
+ nav{gap:16px}
+ nav button{font-size:.9rem;gap:5px}
+ .tools{gap:2px}
+ .metric{padding-left:12px}
+ .metric div{font-size:1.35rem}
+ .results{padding-inline:17px}
+ .status{padding-inline:16px;font-size:.81rem}
+ .status>span{gap:5px}
+}
+@media(width < 900px){
+ main{grid-template-columns:1fr;padding-block:16px}
+ #inputs{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+ #workspace{grid-row:1}
+ .top{height:65px}
+ #preview{min-height:550px}
+ .metric div{font-size:1.5rem}
+ .actions{gap:6px}
+ .identity{gap:8px}
+ .title{margin-left:4px;padding-left:12px;font-size:.96rem}
+ .bare span,.actions>.separator{display:none}
+ .bare{width:36px}
+ .results{padding-block:14px}
+ #metrics{margin:15px 0}
+ .footnote{padding-top:10px}
+}
+@media(max-width:730px){
+ :root{--gap:12px;--pad:16px;--radius:12px}
+ main,.top{padding-inline:12px}
+ main{padding-block:12px 28px}
+ .top{height:59px}
+ .identity img{width:29px;height:32px}
+ .identity strong{font-size:1.23rem}
+ .identity{gap:6px}
+ .title,.actions button.outline span,.long{display:none}
+ .actions{gap:3px}
+ .actions .primary,.actions .outline,.actions .bare{height:35px;padding-inline:8px;gap:5px;border:none;box-shadow:none}
+ .actions .bare,.actions .outline{width:31px;padding:0}
+ .actions .primary{margin-left:4px;font-size:.865rem}
+ .actions .primary .small{display:none}
+ #inputs{display:flex;align-items:stretch}
+ .viewHead{padding:0 9px;gap:5px;min-height:48px}
+ nav button{font-size:.865rem;padding:0}
+ nav button i,.tools .separator{display:none}
+ nav{gap:14px}
+ .tools button{min-width:28px;height:30px}
+ .tools i{width:17px;height:17px}
+ .tools{gap:1px}
+ #preview{min-height:0;height:clamp(410px,58svh,555px);flex:auto}
+ .status{padding:9px 12px;font-size:.78rem;gap:3px;min-height:41px}
+ .status .separator{margin:0 2px}
+ .status>span{gap:4px}
+ .status>span .mobileHide,.status .mobileHide{display:none}
+ .zoom{bottom:10px;right:10px}
+ .zoom button{height:28px;min-width:28px}
+ .zoom i{width:16px;height:16px}
+ #zoomLabel{min-width:44px}
+ .results{padding:13px 15px}
+ .heading{gap:8px}
+ h2{font-size:1rem;gap:7px}
+ h2 i{width:20px;height:20px}
+ .tag{font-size:.75rem;padding:3px 6px}
+ .formula{font-size:.8rem;padding:0}
+ #metrics{grid-template-columns:1fr 1fr;row-gap:17px;margin:14px 0}
+ .metric:nth-child(odd){border-left:none;padding-left:0}
+ .metric:nth-child(even){padding-left:18px}
+ .metric>span,.metric div small{font-size:.84rem}
+ .metric div{font-size:1.37rem;margin-top:6px}
+ .footnote{font-size:.78rem;align-items:start;line-height:1.55}
+ .footnote i{margin-top:2px}
+ .panel{padding:16px}
+ .box input,.box select{font-size:1rem}
+ .row{gap:12px}
+ .dialogTop,#dialogContent,#dialogActions{padding:15px 17px}
+ th,td{padding:10px 12px}
+}
+@media(max-width:370px){
+ nav{gap:9px}
+ nav button{font-size:.8rem}
+ .tools button{min-width:24px}
+ .identity strong{font-size:1.13rem}
+ #export i:first-child{display:none}
+ .check{font-size:.75rem}
+ .between label:first-child{font-size:.8rem}
+ .formula i{display:none}
+ .status>span b{font-size:.74rem}
+}
+#mobileResult,#panelSwitch{display:none}
+@media(width < 900px){
+ #mobileResult{display:flex;grid-column:1/-1;position:sticky;top:0;z-index:4;color:var(--text);justify-content:space-between;font-size:.9rem;min-height:44px;background:#e8f1ff;border:1px solid #d3e2fc;padding:9px 15px;box-shadow:0 1px 4px #2642620c}
+ #mobileResult strong{font-weight:600;color:var(--blue)}
+ .full #mobileResult{visibility:hidden}
+ #inputs{align-items:stretch}
+ #preview{scroll-margin-top:10px}
+ #plot:not(.drag){touch-action:pan-y}
+ .full #plot{touch-action:none}
+}
+@media(max-width:420px){
+ .viewHead{padding-inline:8px}
+ .metric .longValue{font-size:1.04rem}
+ .metric div small{margin-left:3px}
+}
+.positionBtn{display:flex;justify-content:flex-start;gap:7px;width:100%;padding:10px 11px;min-height:40px;border:1px solid #d8e3f4;background:#f6f9ff;color:#334a6a;font-weight:550;font-size:.89rem}
+.positionBtn i:first-child,.positionBtn b,.positionBtn.placed{color:var(--blue)}
+.positionBtn:hover,.positionBtn.placed{background:#eff5ff;border-color:#a3c4fb}
+.positionBtn small{margin-left:auto;font-weight:450;font-size:.84rem;white-space:normal;overflow-wrap:anywhere;text-align:right;line-height:1.45;color:#4c6588}
+.positionBtn i:last-child{width:15px;transform:rotate(-90deg)}
+#placementDialog{width:min(530px,94vw)}
+#placeClose{color:var(--sub);width:32px;height:32px}
+#placeClose:hover{background:#f2f5fa}
+.placeBody{padding:21px 24px 22px}
+.placeBody strong{font-size:.95rem;font-weight:600}
+#placeReset{font-size:.88rem;color:var(--blue);gap:5px}
+#placeReset i{width:16px}
+.xyz,.positionSummary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:15px}
+.xyz input{font-size:1rem}
+.positionSummary{background:#f2f6fd;color:#465f82;border-radius:9px;padding:15px 12px;gap:9px;font-size:.85rem}
+.positionSummary b{display:block;color:var(--ink);font-size:.94rem;margin-top:5px;overflow-wrap:anywhere;font-weight:600}
+.positionSummary>div:first-child b{color:var(--blue)}
+#placeError{margin-top:10px}
+.placeBody p{margin-top:10px;color:#52647f;font-size:.9rem;line-height:1.7}
+.placeActions{border-top:1px solid var(--line);padding:15px 24px;display:flex;justify-content:flex-end;gap:10px}
+#macroEdit{margin-top:14px}
+#macroEdit b{font-size:.84rem;font-weight:500}
+.status>span:has(.coords){flex-wrap:wrap}
+.coords{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:530px){
+ .placeBody,.placeActions{padding:15px}
+ .xyz,.positionSummary{gap:7px}
+ .xyz label{font-size:.84rem}
+ .xyz input{padding:0 7px}
+ .positionSummary{padding:12px 8px;font-size:.8rem}
+ .positionSummary b{font-size:.85rem}
+ #macroEdit{flex-wrap:wrap}
+ .status>span:has(.coords){row-gap:2px}
+ .status .coords{font-size:.77rem}
+}
+/* Desktop follows the actual browser viewport, including OS / browser zoom. */
+@media(min-width:900px){
+ :root{--gap:clamp(9px,1.75dvh,20px);--h:clamp(32px,4.65dvh,40px)}
+ body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+ .top{height:clamp(48px,7.8dvh,76px)}
+ main{min-height:0;margin-block:0;grid-template-rows:minmax(0,1fr);padding-block:var(--gap)}
+ #workspace,#inputs,#preview{min-height:0}
+ #inputs{--py:17px;--space:14px;overflow:auto;scrollbar-width:thin}
+ .panel{flex:none;position:relative;padding-block:var(--py)}
+ .panel:has(.fields:not([hidden])){display:flex;flex-direction:column;flex:1 0 auto}
+ .panel:has(+ .panel .fields[hidden]),.panel:has(.fields[hidden])+.panel{flex-grow:0}
+ .fields{flex:1 0 auto;align-content:space-between;gap:var(--space);margin-top:var(--space)}
+ .row{row-gap:var(--space)}
+ .positionBtn{padding-block:6px}
+ .positionBtn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .micro{overflow-wrap:anywhere}
+ .errors{padding:5px 9px;font-size:.83rem}
+ .viewHead{min-height:clamp(42px,6.5dvh,58px)}
+ .status{min-height:clamp(34px,5dvh,47px)}
+ .results{padding-block:clamp(9px,2dvh - 3px,18px)}
+ #metrics{margin-block:clamp(8px,2.5dvh - 5px,20px)}
+ .metric div{margin-top:clamp(4px,1.4dvh - 4px,10px)}
+ .footnote{padding-top:clamp(6px,1.65dvh - 3px,13px)}
+
+ /* Pack the controls only as far as needed for the currently visible rows. */
+ #inputs:not([data-fit=wide]){
+  --py:14px;--space:12px;--h:37px;--label-gap:5px;--pad:clamp(14px,1.45vw,21px);
+ }
+ #inputs:not([data-fit=wide]) .caption{display:none}
+ #inputs:not([data-fit=wide]) .shapes,#inputs:not([data-fit=wide]) .segments{margin:0}
+ #inputs:not([data-fit=wide]) .shapes button{flex-direction:row;height:calc(var(--h) + 3px);gap:6px}
+ #inputs:not([data-fit=wide]) .shapes i{width:20px;height:20px}
+ #inputs:not([data-fit=wide]) .segments{padding:3px}
+ #inputs:not([data-fit=wide]) .segments button{height:calc(var(--h) - 5px)}
+ #inputs:not([data-fit=wide]) .box{margin-top:var(--label-gap)}
+ #inputs:not([data-fit=wide]) .rotate .box{margin-top:0;height:min(34px,var(--h))}
+ #inputs:not([data-fit=wide]) .positionBtn{min-height:var(--h);padding-block:3px}
+ #inputs:not([data-fit=wide],[data-fit=single]) .valid{position:absolute;top:var(--py);right:calc(var(--pad) + 33px);height:var(--heading,28px);font-size:.82rem;gap:4px}
+ #inputs:is([data-fit=compact],[data-fit=small]){--py:11px;--space:9px;--h:33px;--label-gap:4px;--heading:24px}
+ #inputs:is([data-fit=compact],[data-fit=small]) .heading{min-height:var(--heading)}
+ #inputs:is([data-fit=compact],[data-fit=small]) .fold{height:var(--heading)}
+ #inputs:is([data-fit=compact],[data-fit=small]) h2{font-size:1rem}
+ #inputs:is([data-fit=compact],[data-fit=small]) label:not(.check){font-size:.86rem}
+ #inputs[data-fit=small]{--py:8px;--space:7px;--h:29px;--label-gap:2px}
+
+ /* Very short windows: keep controls legible and switch parameter groups in place. */
+ #inputs[data-fit=single]{gap:8px;--space:10px;--py:12px;--h:34px}
+ #inputs[data-fit=single] #panelSwitch{display:flex;flex:none;background:#e4eaf4;margin:0}
+ #inputs[data-fit=single] #panelSwitch button{gap:6px}
+ #panelSwitch i{width:17px;height:17px}
+ #inputs:has(#arrayErrors:not([hidden])) [data-panel=arrayPanel]:after,
+ #inputs:has(#lensErrors:not([hidden])) [data-panel=lensPanel]:after{content:"";width:7px;height:7px;background:#d95b43;border-radius:50%}
+ #inputs[data-fit=single] .heading,
+ #inputs[data-fit=single]:has([data-panel=lensPanel][aria-pressed=true]) #arrayPanel,
+ #inputs[data-fit=single]:has([data-panel=arrayPanel][aria-pressed=true]) #lensPanel{display:none}
+ #inputs[data-fit=single] .fields{margin-top:0}
+}
+@media(min-width:900px) and (max-height:700px){
+ .identity img{width:29px;height:32px}
+ .identity strong{font-size:1.37rem}
+ .zoom{bottom:10px;right:12px}
+ .results{padding-block:8px}
+ .results .heading{min-height:24px}
+ .results h2{font-size:1rem}
+ .metric div{font-size:clamp(1.27rem,1.85vw,1.62rem)}
+ .metric .longValue{font-size:1.12rem}
+ .footnote{font-size:.8rem;padding-top:6px}
+ #metrics{margin-block:8px}
+}
+@media(min-width:900px) and (max-height:530px){
+ #inputs[data-fit=single]{--space:7px;--py:9px;--h:30px;--label-gap:2px}
+ .results{display:grid;grid-template-columns:1fr auto;align-items:center}
+ .results .heading{display:contents}
+ .results h2{display:none}
+ .results .tag{position:absolute;clip-path:inset(50%)}
+ .formula{grid-area:2/2}
+ #metrics{grid-area:1/1/2/3;margin-top:0}
+ .footnote{grid-area:2/1;border:0;padding:0}
+}
+@media(min-width:900px) and (max-width:1080px){
+ .top,main{padding-inline:12px}
+ main{grid-template-columns:316px minmax(0,1fr);column-gap:12px}
+ .actions{gap:6px}
+ .title{margin-left:3px;padding-left:11px;font-size:.95rem}
+ .bare span,.actions>.separator{display:none}
+ .bare{width:35px}
+ #inputs{--pad:14px}
+ .row{column-gap:12px}
+ .positionBtn{gap:5px;padding-inline:8px;font-size:.86rem}
+ .positionBtn small{font-size:.81rem}
+ .status .mobileHide{display:none}
+ .metric div{font-size:1.19rem}
+ .metric .longValue{font-size:1rem}
+ .metric div small{margin-left:3px;font-size:.82rem}
+ .metric>span{font-size:.84rem}
+ .results{padding-inline:14px}
+ .footnote{font-size:.79rem}
+ nav{gap:12px}
+ nav button{gap:4px}
+ .viewHead{padding-inline:12px}
+ th,td{padding:9px 12px}
+}
+
+/* Shared workspace navigation */
+.categories{display:flex;align-self:stretch;gap:clamp(16px,2.15vw,36px);margin-left:clamp(22px,3vw,48px);margin-right:auto}
+.categories button{border-radius:0;color:#55657c;position:relative;gap:8px;font-weight:550;font-size:1rem}
+.categories button:hover,.categories [aria-pressed=true]{color:var(--blue)}
+.categories [aria-pressed=true]:after{content:"";height:3px;position:absolute;inset:auto 0 -1px;background:var(--blue);border-radius:3px}
+.categories i{width:21px;height:21px}
+#edition{color:#65748b;font-size:.8rem;white-space:nowrap}
+#xeGenerate{min-width:112px}
+@media(max-width:1180px){
+ #edition{display:none}
+ .categories{margin-left:22px;gap:20px}
+ .categories button{font-size:.94rem;gap:5px}
+ .actions{gap:6px}
+}
+@media(max-width:899px){
+ .top{height:auto;display:grid;grid-template-columns:auto 1fr;grid-template-rows:58px 42px}
+ .categories{margin:0;grid-row:2;grid-column:1/-1;justify-content:space-around}
+ .categories button{flex:1;gap:7px}
+ .actions{justify-self:end}
+}
+@media(max-width:730px){
+ #xeGenerate{min-width:0}
+ #xeGenerate i{display:none}
+ .top{grid-template-rows:53px 41px}
+ .categories{gap:8px}
+}
+@media(max-width:370px){
+ .top{padding-inline:7px}
+ .identity img{width:23px}
+ .actions{gap:1px}
+ .actions .bare,.actions .outline{width:27px}
+}
+
+/* Xenon emitter workspace */
+#xePage{--xeSpace:clamp(9px,1.65dvh,18px);--xePad:clamp(10px,2dvh,22px)}
+#xeWork,#xeInputs,#xePreview{display:flex;flex-direction:column;min-height:0;min-width:0;gap:var(--gap)}
+#xeInputs .panel{display:flex;flex-direction:column;flex:1.18 0 auto;padding-block:var(--xePad)}
+#xeInputs #xeRadiation{flex-grow:1}
+#xeInputs .fields{margin-top:var(--xeSpace);gap:var(--xeSpace);flex:auto;align-content:space-between}
+#xeInputs .shapes{margin:0;gap:8px}
+#xeInputs .shapes button{height:clamp(36px,5.8dvh,58px);flex-direction:row;gap:5px}
+#xeInputs .shapes i{width:22px;height:22px}
+#xeInputs .origin{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#xeInputs .origin input{padding-inline:8px 1px}
+#xeInputs .origin em{padding-right:7px;font-size:.78rem}
+#xeInputs .positionBtn{min-height:var(--h);padding-block:6px;background:#f6f9ff}
+#xeInputs .positionBtn:hover{background:#ecf4ff}
+#xeInputs .positionBtn small{font-size:.865rem;color:#345a90}
+#xeInputs .box{margin-top:clamp(3px,.8dvh,8px)}
+.xeHint{margin-left:auto;color:#60738d;font-size:.86rem}
+#xeReturn{display:none}
+#xePreview{flex:1;isolation:isolate;overflow:hidden;gap:0}
+#xePreview .stage{display:grid;place-items:center;background:radial-gradient(circle,#d6e0ed .85px,transparent 1.05px) center center/19px 19px,#f8fafe}
+#xeSvg,#xeTable{position:absolute;inset:0;width:100%;height:100%}
+#xeTable{overflow:auto;background:#fff}
+#xeTable th,#xeTable td{padding:10px clamp(8px,1vw,16px)}
+#xeTable tr{cursor:default}
+#xeError{margin:12px 24px}
+#xeStatus{overflow-wrap:anywhere}
+#xeStatus span{min-width:0}
+#xeStatus i{color:#3c78e8}
+#xeMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-block:clamp(8px,2.5dvh - 5px,20px)}
+#xeMetrics .longValue{font-size:clamp(1rem,1.44vw,1.45rem)}
+#xeCurve .segments{margin:0}
+#xeCurveHint{margin:14px 0;font-size:.94rem}
+#xeRows{display:block;resize:vertical;width:100%;padding:11px;margin:8px 0;font: .92rem/1.5 Consolas,monospace;border:1px solid #cdd9ea;border-radius:9px;color:var(--text)}
+#xeRows:focus{outline:2px solid #88adff}
+#xeUpload{font-size:.88rem;color:var(--blue);padding:4px}
+#xeCurveError{margin-top:10px}
+.xeDownloads{display:grid;gap:10px;margin:18px 0}
+.xeDownloads button{border:1px solid #dbe3ed;padding:14px 16px;gap:12px;justify-content:flex-start;text-align:left;white-space:normal}
+.xeDownloads button:first-child,.xeDownloads button:hover{border-color:#98bdfb;background:var(--pale)}
+.xeDownloads button i{color:var(--blue)}
+.xeDownloads button i:last-child{margin-left:auto}
+.xeDownloads b{color:var(--ink);font-weight:600}
+.xeDownloads small{display:block;color:#536884;margin-top:5px;font-size:.84rem}
+.xeFine{font-size:.87rem}
+body.xeFullscreen{overflow:hidden}
+@media(min-width:900px){
+ #xeInputs{overflow:auto;scrollbar-width:thin}
+ #xePage{--pad:clamp(14px,1.6vw,22px)}
+ #xePage .positionBtn small{white-space:normal}
+}
+@media(min-width:900px) and (max-height:720px){
+ #xePage{--xeSpace:8px;--xePad:10px;--h:32px}
+ #xeInputs .heading{min-height:24px}
+ #xeInputs h2{font-size:1rem}
+ #xeInputs .box{margin-top:4px}
+ #xeInputs .positionBtn{padding-block:4px}
+ #xeMetrics{margin-block:8px}
+}
+@media(min-width:900px) and (max-height:575px){
+ #xePage{--xeSpace:6px;--xePad:7px;--h:29px}
+ #xeInputs .positionBtn{padding-block:2px}
+ #xeInputs .box{margin-top:2px}
+ #xeInputs .shapes button{height:31px}
+ #xeInputs label{font-size:.875rem}
+ #xePage .formula{padding:1px}
+ #xeMetrics{margin-block:5px}
+}
+@media(min-width:900px) and (max-height:530px){
+ #xeMetrics{grid-area:1/1/2/3}
+ #xeInputs .fields{gap:4px}
+ #xeInputs .panel{padding-block:5px}
+ #xeInputs .heading h2 i{width:18px;height:18px}
+ #xeInputs .heading{min-height:21px}
+}
+@media(min-width:900px) and (max-width:1120px){
+ #xePreview nav{gap:13px}
+ #xePreview nav i{display:none}
+ #xeMetrics .longValue{font-size:.98rem}
+ #xeMetrics .metric{padding-left:6px}
+ #xeMetrics .metric:first-child{padding-left:0}
+ #xeMetrics .metric small{font-size:.78rem;margin-left:3px}
+}
+@media(width < 900px){
+ #xeInputs{display:grid;grid-template-columns:1fr 1fr}
+ #xeWork{grid-row:1}
+ #xePreview{min-height:0;height:clamp(355px,53svh,520px);flex:auto;scroll-margin-top:10px}
+ #xeReturn{display:flex;grid-column:1/-1;color:var(--blue)}
+ #xePage .positionBtn small{font-size:.82rem}
+ #xeInputs .box input{font-size:1rem}
+}
+@media(max-width:730px){
+ #xeInputs{display:flex}
+ #xePreview .viewHead{padding-inline:10px;gap:4px}
+ #xePreview nav{gap:clamp(9px,3vw,17px)}
+ #xePreview nav button{font-size:.83rem}
+ #xePreview .tools button{min-width:25px}
+ #xeMetrics{grid-template-columns:1fr 1fr;gap:14px 0;margin:13px 0}
+ #xeMetrics .longValue{font-size:1.12rem}
+ #xeStatus{padding-block:6px;gap:4px}
+ #xeStatus>span{font-size:.75rem}
+ #xeCurve .placeBody{padding:15px}
+ .xeDownloads button{padding:12px 10px;gap:8px}
+ #xeInputs .positionBtn{min-height:42px}
+ #xeReturn{position:sticky;top:0;z-index:4}
+}
+@media(max-width:360px){
+ #xePreview nav{gap:7px}
+ #xePreview nav button{font-size:.75rem}
+ #xePreview .tools button{min-width:20px}
+}
+#xePreview.xeFull{position:fixed;inset:0;border-radius:0;z-index:30;height:100dvh}
+
+/* Angular apodization */
+#xeCurve{width:min(580px,94vw)}
+#xeCurve .dialogTop{z-index:2}
+#xeCurve .placeActions{position:sticky;bottom:0;background:#fff;z-index:1}
+#xeFileLine{gap:10px;margin:12px 0}
+#xeUpload,#xeEditAngle{border:1px solid #c7dafa;background:#f2f7ff;padding:7px 11px;color:#235bc4}
+#xeFileLine button:hover,#xeEditAngle:hover{background:#e4efff}
+#xeUseSample{color:var(--blue);font-size:.86rem;padding:6px}
+#xeFilename,.meshName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#576983;font-size:.85rem}
+#xeFilename{flex:1}
+.meshName{max-width:150px}
+#xeMeshOptions{gap:12px;margin-block:12px}
+#xeMeshOptions select{font-size:.9rem}
+#xeReadout,.meshExport{color:#2357a4;background:#eef5ff;font-size:.875rem;padding:9px 12px;border-radius:8px;margin-block:9px;line-height:1.6;overflow-wrap:anywhere}
+#xeRows{height:clamp(88px,16dvh,158px)}
+#xeInputHint{font-size:.84rem}
+#xeApply:disabled{opacity:.52}
+#xeEditAngle{font-size:.87rem;height:30px}
+#xeStatus>span:first-child{max-width:100%}
+@media(max-width:1120px){
+ .meshName{max-width:92px}
+}
+@media(max-width:730px){
+ #xeEditAngle{font-size:.76rem;padding-inline:5px}
+ #xeMeshOptions{grid-template-columns:1fr}
+ #xeFileLine{gap:5px}
+ #xeUpload{padding:7px}
+ #xePreview nav{gap:clamp(5px,2.3vw,12px)}
+ #xePreview:has(#xeEditAngle:not([hidden])) nav button{font-size:.78rem}
+ #xeStatus .meshName{max-width:125px}
+}
+@media(max-width:350px){
+ #xePreview:has(#xeEditAngle:not([hidden])) #xeEditAngle{display:none}
+}
+@media(max-height:700px){
+ #xeCurve .dialogTop,#xeCurve .placeBody,#xeCurve .placeActions{padding:10px 17px}
+ #xeCurveHint,#xeFileLine,#xeMeshOptions{margin:7px 0}
+ #xeCurve{max-height:96dvh}
+}
+
+/* Nested arc source */
+#xeInputs .shapes{gap:5px}
+#xeInputs .shapes button{font-size:.86rem;gap:3px}
+#xeInputs .shapes button:first-child{flex:1.48}
+#xeInputs .shapes i{width:18px;height:18px}
+#xeInputs #arcEdit{min-height:calc(var(--h) + 10px)}
+#xeInputs #arcRatio{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#arcDialog{width:min(590px,95vw);max-height:94dvh}
+#arcDialog .dialogTop{z-index:1}
+#arcDialog .placeActions{position:sticky;bottom:0;background:#fff}
+#arcReset{margin-right:auto;color:var(--blue)}
+.arcHead{display:grid;align-items:center;grid-template-columns:29% 1fr;gap:20px;color:#52647f;line-height:1.8;font-size:.91rem}
+#arcOffset{color:var(--ink);white-space:nowrap}
+.arcGrid{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr 1fr;align-items:center;gap:12px;margin:18px 0;text-align:center;font-size:.89rem}
+.arcGrid>span{color:var(--sub)}
+.arcGrid .box{margin:0;min-width:0}
+.arcGrid input{text-align:center;padding:0 3px;color:var(--ink)}
+.arcGrid b,.arcGrid>span:first-child{text-align:left}
+.arcGrid b small{display:block;color:var(--sub);font-weight:400}
+.arcGrid b:nth-of-type(1),#spotShare{color:#ba5706}
+.arcGrid b:nth-of-type(2),#coreShare{color:#007f7a}
+.arcGrid b:nth-of-type(3),#outerShare{color:#2563cf}
+#arcDialog .arcCite{font-size:.82rem;color:#627590}
+#arcReadout{margin-top:15px}
+#arcDialog h2{font-size:1.08rem}
+#xeTable table{white-space:nowrap}
+@media(max-width:1150px){
+ #xeInputs .shapes i{display:none}
+}
+@media(max-width:540px){
+ #arcDialog .placeBody,#arcDialog .placeActions,#arcDialog .dialogTop{padding:12px}
+ .arcGrid{gap:9px 4px;font-size:.76rem;grid-template-columns:1.1fr 1fr 1fr 1fr 1.08fr}
+ .arcGrid strong{font-size:.76rem;overflow-wrap:anywhere}
+ .arcHead{gap:9px;font-size:.81rem}
+ #arcDialog .placeActions{gap:8px}
+ #arcDialog .placeActions button{font-size:.84rem;padding-inline:8px}
+}
+.arcSummary{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 14px;font-size:.87rem;margin:12px 0 18px;border-block:1px solid var(--line);padding-block:9px}
+.arcSummary span{overflow-wrap:anywhere}
+.arcSummary>*:nth-child(4n),.arcSummary>*:nth-child(4n-1){text-align:right}
+@media(max-width:520px){.arcSummary{font-size:.8rem;gap:6px}}
+
+</style>
+
+</head>
+<body>
+<header class="siteHead"><div class="top">
+  <div class="identity"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGZpbGw9IiMyMzYwZWIiIGQ9Ik0xOC41LjlhMyAzIDAgMCAxIDMgMGwxNS43IDlhMyAzIDAgMCAxIDEuNSAyLjZ2MTguNmEzIDMgMCAwIDEtMS41IDIuNmwtMTUuNyA5YTMgMyAwIDAgMS0zIDBsLTE1LjctOWEzIDMgMCAwIDEtMS41LTIuNlYxMi41YTMgMyAwIDAgMSAxLjUtMi42eiIvPgo8cGF0aCBmaWxsPSIjNTE5MGZmIiBkPSJtMjAgMSAxNy44IDEwLjFMMjAgMjEuNyAyIDExLjF6Ii8+CjxwYXRoIGZpbGw9IiMxOTQ2YzkiIGQ9Ik0yMCAyMS43IDM4LjcgMTF2MjAuMWMwIDEtLjYgMi4xLTEuNSAyLjZMMjAgNDMuNFoiLz4KPGcgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDE5LjUgMTIgNyAxMi03TTggMjUuM2wxMiA3IDEyLTciLz48cGF0aCBkPSJtOCAxMy44IDEyLTYuNSAxMiA2LjUtMTIgNi44eiIgZmlsbD0id2hpdGUiLz48L2c+Cjwvc3ZnPgo=" alt="" width="38" height="40"><strong>LensGrid</strong><span id="edition">离线版</span></div>
+  <div class="categories" role="navigation" aria-label="建模分类">
+    <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
+    <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
+  </div>
+  <div class="actions" id="lensActions">
+    <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare hint" id="reset" aria-label="重置参数"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline hint" id="load" aria-label="导入 JSON"><i data-i="upload"></i><span>导入</span></button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="exportWrap">
+      <button class="primary" id="export" aria-haspopup="true" aria-expanded="false"><i data-i="download"></i><span>导出<span class="long">参数</span></span><i class="small" data-i="chevron"></i></button>
+      <div class="menu" id="formats" hidden>
+        <button id="ltb"><i data-i="lens"></i><span><strong>LightTools 宏 (.ltb)</strong><small>单片或完整阵列 · 待 LT 9.0 实测</small></span></button>
+        <button id="csv"><i data-i="sheet"></i><span><strong>导出 CSV</strong><small>每行一个单元，含坐标和面型参数</small></span></button>
+        <button id="json"><i data-i="code"></i><span><strong>导出 JSON</strong><small>完整设计，可重新导入</small></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="actions" id="xeActions" hidden>
+    <button class="bare" id="xeHelp" aria-label="氙灯使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <b class="separator"></b>
+    <button class="bare" id="xeReset" aria-label="重置氙灯参数"><i data-i="reset"></i><span>重置</span></button>
+    <button class="outline" id="xeLoad" aria-label="导入氙灯 JSON 或角度切趾文件" title="导入氙灯 JSON 或角度切趾 TXT、CSV"><i data-i="upload"></i><span>导入</span></button>
+    <input id="xeFile" type="file" accept=".json,.txt,.csv,.dat,.apd,application/json,text/plain,text/csv" hidden>
+    <button class="primary" id="xeGenerate" aria-haspopup="dialog"><i data-i="download"></i>生成光源</button>
+  </div>
+</div></header>
+<main id="lensPage">
+  <aside id="inputs">
+    <button id="mobileResult" aria-label="返回图形预览"><span id="mobileInfo"></span><strong>查看预览</strong></button>
+    <div id="panelSwitch" class="segments" role="group" aria-label="选择参数面板">
+      <button data-panel="arrayPanel" aria-controls="arrayPanel" aria-pressed="true"><i data-i="layers"></i>阵列参数</button>
+      <button data-panel="lensPanel" aria-controls="lensPanel" aria-pressed="false"><i data-i="lens"></i>母透镜参数</button>
+    </div>
+    <section class="card panel" id="arrayPanel">
+      <div class="heading"><h2><i data-i="layers"></i>阵列参数</h2><button class="fold" aria-label="收起阵列参数" aria-controls="arrayFields" aria-expanded="true"><i data-i="chevron"></i></button></div>
+      <div class="fields" id="arrayFields">
+        <div><div class="caption">子透镜形状</div>
+          <div class="shapes" role="group" aria-label="子透镜形状">
+            <button data-shape="hex"><i data-i="hex"></i>六边形</button>
+            <button data-shape="circle"><i data-i="circle"></i>圆形</button>
+            <button data-shape="rect"><i data-i="rect"></i>矩形</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>阵列布局<span class="box select"><select id="layout"><option value="honeycomb">蜂窝阵列</option><option value="matrix">矩形阵列</option></select><i data-i="chevron"></i></span></label>
+          <div><label for="count">单元数量</label><div class="box counter"><button id="less" aria-label="减少单元"><i data-i="minus"></i></button><input id="count" type="number" min="1" max="2500" step="1" inputmode="numeric"><button id="more" aria-label="增加单元"><i data-i="plus"></i></button></div></div>
+        </div>
+        <div class="row">
+          <label><span id="widthLabel">对边距 D</span><span class="box"><input id="width" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="heightWrap" hidden>高度 H<span class="box"><input id="height" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label>单元间隙 g<span class="box"><input id="gap" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="colWrap" hidden>每行列数<span class="box"><input id="columns" type="number" min="1" max="2500" step="1" inputmode="numeric"></span></label>
+        </div>
+        <div class="rotate"><label for="rotation">旋转角度</label><input type="range" min="-180" max="180" id="rotate" aria-label="旋转角度滑块"><span class="box"><input id="rotation" type="number" min="-360" max="360" step="any" aria-label="旋转角度数值"><em>°</em></span></div>
+        <button class="positionBtn" id="place" aria-haspopup="dialog"><i data-i="locate"></i><span>LightTools 位置</span><small id="positionText"></small><i data-i="chevron"></i></button>
+        <div class="errors" id="arrayErrors" role="alert" hidden></div>
+      </div>
+    </section>
+    <section class="card panel" id="lensPanel">
+      <div class="heading"><h2><i data-i="lens"></i>母透镜参数</h2><button class="fold" aria-label="收起母透镜参数" aria-controls="lensFields" aria-expanded="true"><i data-i="chevron"></i></button></div>
+      <div class="fields" id="lensFields">
+        <div><div class="caption">设计方式</div>
+        <div class="segments" role="group" aria-label="设计方式">
+          <button data-mode="radius">曲率半径</button><button data-mode="focus">焦距</button><button data-mode="aperture">相对孔径</button>
+        </div></div>
+        <div class="row" id="targetRow" hidden>
+          <label id="focusWrap" hidden>目标焦距 f′<span class="box"><input id="focus" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label id="apertureWrap" hidden>相对孔径 D/f′<span class="box"><em>1 :</em><input id="fNumber" type="number" step="any" inputmode="decimal"></span></label>
+          <div id="method" class="micro"></div>
+        </div>
+        <div class="row radii">
+          <div><div class="between"><label for="r1">前表面 R₁</label><label class="check"><input id="flat1" type="checkbox">平面</label></div><span class="box"><input id="r1" type="text" autocomplete="off" spellcheck="false"><em>mm</em></span></div>
+          <div><div class="between"><label for="r2">后表面 R₂</label><label class="check"><input id="flat2" type="checkbox">平面</label></div><span class="box"><input id="r2" type="text" autocomplete="off" spellcheck="false"><em>mm</em></span></div>
+        </div>
+        <div class="row">
+          <label>中心厚度 t<span class="box"><input id="t" type="number" step="any" inputmode="decimal"><em>mm</em></span></label>
+          <label>折射率 n<span class="box"><input id="n" type="number" step="any" inputmode="decimal"></span></label>
+        </div>
+        <div class="errors" id="lensErrors" role="alert" hidden></div>
+        <div class="valid" id="valid"><i data-i="check"></i><span>参数校验通过</span></div>
+      </div>
+    </section>
+  </aside>
+  <div id="workspace">
+    <section id="preview" class="card">
+      <div class="viewHead">
+        <nav aria-label="设计视图">
+          <button data-view="array" aria-pressed="true"><i data-i="cells"></i>阵列视图</button>
+          <button data-view="section" aria-pressed="false"><i data-i="section"></i>透镜剖面</button>
+          <button data-view="table" aria-pressed="false"><i data-i="table"></i>坐标表</button>
+        </nav>
+        <div class="tools">
+          <button id="numbers" class="hint" aria-label="显示编号" aria-pressed="false"><i data-i="hash"></i></button>
+          <button id="dims" class="hint" aria-label="尺寸标注" aria-pressed="true"><i data-i="ruler"></i></button>
+          <button id="grid" class="hint" aria-label="显示网格" aria-pressed="true"><i data-i="grid"></i></button>
+          <b class="separator"></b>
+          <button id="expand" class="hint" aria-label="全屏预览" aria-pressed="false"><i data-i="expand"></i></button>
+        </div>
+      </div>
+      <div class="stage">
+        <div id="drawing">
+          <svg id="plot" role="img" aria-label="光学积分器阵列图" tabindex="0" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="zoom">
+            <button id="minus" aria-label="缩小"><i data-i="minus"></i></button>
+            <button id="zoomLabel" aria-label="复位缩放">100%</button>
+            <button id="plus" aria-label="放大"><i data-i="plus"></i></button>
+            <b class="separator"></b>
+            <button id="fit" aria-label="适应窗口" title="适应窗口"><i data-i="fit"></i></button>
+          </div>
+        </div>
+        <div id="tableWrap" hidden></div>
+        <div id="empty" hidden></div>
+      </div>
+      <div class="status" id="status"></div>
+    </section>
+    <section class="card results" id="results">
+      <div class="heading"><h2><i data-i="calculator"></i>一阶光学参数</h2><span class="tag">理论计算</span><button class="formula" id="formula"><i data-i="info"></i>计算说明</button></div>
+      <div id="metrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span>基于空气中的厚透镜近轴公式，未进行 LightTools 光线追迹。</span></div>
+    </section>
+  </div>
+</main>
+<main id="xePage" hidden>
+  <aside id="xeInputs">
+    <button id="xeReturn" class="outline"><i data-i="lamp"></i>查看光源预览</button>
+    <section class="panel card">
+      <div class="heading"><h2><i data-i="lamp"></i>发光区</h2><span class="xeHint" id="xeKind">均匀体光源</span></div>
+      <div class="fields">
+        <div class="shapes" role="group" aria-label="发光区形状">
+          <button data-geometry="composite"><i data-i="arc"></i>双柱一球</button>
+          <button data-geometry="sphere"><i data-i="sphere"></i>球体</button>
+          <button data-geometry="ellipsoid"><i data-i="oval"></i>椭球</button>
+          <button data-geometry="cylinder"><i data-i="tube"></i>圆柱</button>
+        </div>
+        <button class="positionBtn" id="arcEdit" aria-haspopup="dialog" hidden><i data-i="arc"></i>尺寸与功率比<small id="arcRatio"></small><i data-i="chevron"></i></button>
+        <div class="row" id="xeSingleSize">
+          <label>直径 D<span class="box"><input id="xeDiameter" data-xe="diameter" type="number" step="any"><em>mm</em></span></label>
+          <label>轴向长度 L<span class="box"><input id="xeLength" data-xe="length" type="number" step="any"><em>mm</em></span></label>
+        </div>
+        <div class="row">
+          <label><span id="xeAxisLabel">灯轴方向</span><span class="box select"><select id="xeAxis" data-xe="axis"><option>+Z</option><option>-Z</option><option>+Y</option><option>-Y</option><option>+X</option><option>-X</option></select><i data-i="chevron"></i></span></label>
+          <label>额定电功率<span class="box"><input id="xeElectrical" data-xe="electrical" type="number" step="any" placeholder="选填"><em>W</em></span></label>
+        </div>
+        <div class="row origin">
+          <label><span class="xeOrigin">中心</span> X<span class="box"><input id="xeX" data-xe="x" type="number" step="any"><em>mm</em></span></label>
+          <label><span class="xeOrigin">中心</span> Y<span class="box"><input id="xeY" data-xe="y" type="number" step="any"><em>mm</em></span></label>
+          <label><span class="xeOrigin">中心</span> Z<span class="box"><input id="xeZ" data-xe="z" type="number" step="any"><em>mm</em></span></label>
+        </div>
+      </div>
+    </section>
+    <section class="panel card" id="xeRadiation">
+      <div class="heading"><h2><i data-i="pulse"></i>辐射与采样</h2><button class="formula" id="xeInfo"><i data-i="info"></i>参数说明</button></div>
+      <div class="fields">
+        <div class="row">
+          <label>总辐射功率<span class="box"><input id="xeFlux" data-xe="flux" type="number" step="any" placeholder="归一化 1"><em>W</em></span></label>
+          <label>光线数量<span class="box"><input id="xeCount" data-xe="count" type="number" step="1" min="1" max="500000"><em>条</em></span></label>
+        </div>
+        <button class="positionBtn" id="xeAngle" aria-haspopup="dialog"><i data-i="polar"></i>角度切趾<small id="xeAngleText"></small><i data-i="chevron"></i></button>
+        <button class="positionBtn" id="xeSpectrum" aria-haspopup="dialog"><i data-i="pulse"></i>光谱设置<small id="xeWaveText"></small><i data-i="chevron"></i></button>
+      </div>
+    </section>
+  </aside>
+  <div id="xeWork">
+    <section id="xePreview" class="card">
+      <div class="viewHead">
+        <nav aria-label="光源视图">
+          <button data-plot="volume" aria-pressed="true"><i data-i="oval"></i>发光区</button>
+          <button data-plot="angle" aria-pressed="false"><i data-i="polar"></i>角度分布</button>
+          <button data-plot="spectrum" aria-pressed="false"><i data-i="pulse"></i>光谱</button>
+          <button data-plot="rays" aria-pressed="false"><i data-i="table"></i>光线数据</button>
+        </nav>
+        <div class="tools">
+          <button id="xeEditAngle" hidden>设置切趾</button>
+          <button class="hint" id="xeSamples" aria-label="显示起点采样" aria-pressed="true"><i data-i="points"></i></button>
+          <button class="hint" id="xeExpand" aria-label="全屏光源预览" aria-pressed="false"><i data-i="expand"></i></button>
+        </div>
+      </div>
+      <div class="stage">
+        <svg id="xeSvg" role="img" aria-label="氙灯光源示意图" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="xeTable" hidden></div>
+        <div id="xeError" class="errors" role="alert" hidden></div>
+      </div>
+      <div class="status" id="xeStatus"></div>
+    </section>
+    <section class="card results">
+      <div class="heading"><h2><i data-i="calculator"></i>光源参数</h2><span class="tag" id="xeBadge">等效模型</span><button class="formula" id="xeGuide"><i data-i="book"></i>导入说明</button></div>
+      <div id="xeMetrics" aria-live="polite"></div>
+      <div class="footnote"><i data-i="info"></i><span id="xeNote"></span></div>
+    </section>
+  </div>
+</main>
+<dialog id="arcDialog" aria-labelledby="arcTitle">
+  <div class="dialogTop"><h2 id="arcTitle">双柱一球 · 尺寸与功率比</h2><button id="arcClose" aria-label="关闭组合参数"><i data-i="x"></i></button></div>
+  <div class="placeBody">
+    <div class="arcHead">
+      <label>极间距 L<span class="box"><input data-arc="gap" type="number" step="any"><em>mm</em></span></label>
+      <div>阴极斑球心距阴极 <b id="arcOffset"></b><br>两圆柱共用阴极点作为底面圆心</div>
+    </div>
+    <div class="arcGrid">
+      <span>子光源</span><span>半径 mm</span><span>高度 mm</span><span>功率比</span><span>功率占比</span>
+      <b>阴极斑<small>球体</small></b>
+      <span class="box"><input data-arc="spotR" aria-label="阴极斑半径" type="number" step="any"></span><span>—</span>
+      <span class="box"><input data-arc="spotP" aria-label="阴极斑功率比" type="number" step="any"></span><strong id="spotShare"></strong>
+      <b>核心区<small>小圆柱</small></b>
+      <span class="box"><input data-arc="coreR" aria-label="小圆柱半径" type="number" step="any"></span>
+      <span class="box"><input data-arc="coreH" aria-label="小圆柱高度" type="number" step="any"></span>
+      <span class="box"><input data-arc="coreP" aria-label="核心区功率比" type="number" step="any"></span><strong id="coreShare"></strong>
+      <b>非核心区<small>大圆柱</small></b>
+      <span class="box"><input data-arc="outerR" aria-label="大圆柱半径" type="number" step="any"></span>
+      <span class="box"><input data-arc="outerH" aria-label="大圆柱高度" type="number" step="any"></span>
+      <span class="box"><input data-arc="outerP" aria-label="非核心区功率比" type="number" step="any"></span><strong id="outerShare"></strong>
+    </div>
+    <div id="arcError" class="errors" role="alert" hidden></div>
+    <div id="arcReadout" class="meshExport" aria-live="polite"></div>
+    <p>球心位于轴向 0.07 L 处。功率比独立设置，修改尺寸时保持不变。三个发光表面共用当前角度分布，0° 指向阴极。</p>
+    <p class="arcCite">参考朱新新等《弧光灯热流标定系统光源的仿真设计》第 2 节、图 2。论文参数仅供起算，请按实际灯型校准。</p>
+  </div>
+  <div class="placeActions"><button id="arcReset">恢复论文参数</button><button class="outline" id="arcCancel">取消</button><button class="primary" id="arcApply">应用并预览</button></div>
+</dialog>
+<dialog id="xeCurve" aria-labelledby="xeCurveTitle">
+  <div class="dialogTop"><h2 id="xeCurveTitle"></h2><button id="xeClose" aria-label="关闭曲线设置"><i data-i="x"></i></button></div>
+  <div class="placeBody">
+    <div class="segments" role="group" aria-label="分布模式"><button id="xeSimple"></button><button id="xeCustom"></button></div>
+    <p id="xeCurveHint"></p>
+    <label id="xeMono">波长 λ<span class="box"><input id="xeLambda" type="number" step="any"><em>nm</em></span></label>
+    <div id="xeData">
+      <div class="between" id="xeFileLine">
+        <button id="xeUpload"><i data-i="upload"></i><span id="xeUploadLabel">选择文件</span></button>
+        <span id="xeFilename"></span>
+        <button id="xeUseSample">载入样例</button>
+      </div>
+      <label for="xeRows" id="xeFormat"></label>
+      <input id="xeInputCSV" type="file" accept=".csv,.txt,.dat,.apd,text/csv,text/plain" hidden>
+      <textarea id="xeRows" rows="6" spellcheck="false" placeholder="粘贴两列数据，或读取本地 CSV"></textarea>
+      <div id="xeMeshOptions" class="row" hidden>
+        <label>文件行序<span class="box select"><select id="xeOrder">
+          <option value="descending">大角度 → 小角度</option><option value="ascending">小角度 → 大角度</option>
+        </select><i data-i="chevron"></i></span></label>
+        <label>角度划分<span class="box select"><select id="xeMode">
+          <option value="bins">等宽分格</option><option value="nodes">包含两端点</option>
+        </select><i data-i="chevron"></i></span></label>
+      </div>
+      <div id="xeReadout" aria-live="polite" hidden></div>
+      <div class="micro" id="xeInputHint"></div>
+    </div>
+    <div id="xeCurveError" role="alert" class="errors" hidden></div>
+  </div>
+  <div class="placeActions"><button class="outline" id="xeCancel">取消</button><button class="primary" id="xeApply">应用并预览</button></div>
+</dialog>
+
+<dialog id="modal" aria-labelledby="dialogTitle"><div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close" aria-label="关闭"><i data-i="x"></i></button></div><div id="dialogContent"></div><div id="dialogActions"></div></dialog>
+<dialog id="placementDialog" aria-labelledby="positionHeading">
+  <form id="positionForm" novalidate>
+    <div class="dialogTop"><h2 id="positionHeading"><i data-i="locate"></i>LightTools 位置</h2><button type="button" id="placeClose" aria-label="关闭位置设置"><i data-i="x"></i></button></div>
+    <div class="placeBody">
+      <div class="between"><strong>全局坐标 · mm</strong><button type="button" id="placeReset"><i data-i="reset"></i>回到原点</button></div>
+      <div class="xyz">
+        <label>X<span class="box"><input id="posX" type="text" autocomplete="off" aria-label="全局 X" required></span></label>
+        <label>Y<span class="box"><input id="posY" type="text" autocomplete="off" aria-label="全局 Y" required></span></label>
+        <label>Z · 前顶点<span class="box"><input id="posZ" type="text" autocomplete="off" aria-label="前顶点 Z" required></span></label>
+      </div>
+      <div id="placeError" role="alert" class="errors" hidden></div>
+      <div class="positionSummary" aria-live="polite">
+        <div><span>前顶点 Z</span><b id="frontValue"></b></div>
+        <div><span>中心厚度 t</span><b id="thickValue"></b></div>
+        <div><span>后顶点 Z</span><b id="rearValue"></b></div>
+      </div>
+      <p id="originHint"></p>
+      <p>光沿 +Z 传播，后顶点 Z = 前顶点 Z + 中心厚度。视图保持居中，坐标表和导出文件使用全局坐标。</p>
+    </div>
+    <div class="placeActions"><button type="button" class="outline" id="placeCancel">取消</button><button class="primary" id="placeApply" type="submit">应用位置</button></div>
+  </form>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script>
+"use strict";
+(()=>{
+const {placementDefaults,defaults,shapes,layouts,sag,geometry,positionErrors,placement,worldPoint,solve,canonical,makeJSON,readJSON,makeCSV}=(()=>{
+/* All distances in mm. Coordinates use right-handed +Z propagation. */
+const placementDefaults = Object.freeze({posX:0,posY:0,posZ:0})
+const defaults = Object.freeze({
+  ...placementDefaults,
+  shape:'hex', layout:'honeycomb', count:19, columns:5, width:5.4, height:4,
+  gap:0.1, rotation:0, r1:10.8, r2:-20, flat1:false, flat2:true,
+  t:2, n:1.5, mode:'radius', focus:21.6, fNumber:4
+})
+const shapes = {hex:'六边形', circle:'圆形', rect:'矩形'}
+const layouts = {honeycomb:'蜂窝阵列', matrix:'矩形阵列'}
+const sqrt3=Math.sqrt(3)
+const clean=x=>Math.abs(x)<1e-13?0:x
+function sag(c,r) {
+  return c*r*r/(1+Math.sqrt(Math.max(0,1-(c*r)**2)))
+}
+function centers(p, dx, dy){
+  const a=[]
+  if(p.layout==='matrix'){
+    const nx=Math.min(p.columns,p.count), ny=Math.ceil(p.count/nx)
+    for(let i=0;i<p.count;i++){
+      const row=Math.floor(i/nx), n=Math.min(nx,p.count-row*nx)
+      a.push([(i%nx-(n-1)/2)*dx,((ny-1)/2-row)*dy])
+    }
+  }else{
+    // Axial coordinates, rings starting at +X, counterclockwise.
+    a.push([0,0])
+    for(let k=1;a.length<p.count;k++){
+      let q=k,r=0
+      for(const [dq,dr] of [[-1,1],[-1,0],[0,-1],[1,-1],[1,0],[0,1]]){
+        for(let i=0;i<k;i++){
+          a.push([(q+r/2)*dx,r*dy])
+          if(a.length===p.count) return a
+          q+=dq; r+=dr
+        }
+      }
+    }
+  }
+  return a
+}
+function geometry(p){
+  const w=p.width, g=p.gap, hex=p.shape==='hex', rect=p.shape==='rect'
+  const h=hex?2*w/sqrt3:rect?p.height:w, D=rect?Math.min(w,h):w
+  const radius=hex?h/2:rect?Math.hypot(w,h)/2:w/2
+  const pitchX=w+g, pitchY=p.layout==='honeycomb'&&!rect?pitchX*sqrt3/2:h+g
+  const a=p.rotation*Math.PI/180, c=clean(Math.cos(a)), s=clean(Math.sin(a))
+  const turn=([x,y])=>[clean(c*x-s*y),clean(s*x+c*y)]
+  const corners=(hex?[[0,h/2],[-w/2,h/4],[-w/2,-h/4],[0,-h/2],[w/2,-h/4],[w/2,h/4]]:
+    rect?[[w/2,h/2],[-w/2,h/2],[-w/2,-h/2],[w/2,-h/2]]:[]).map(turn)
+  const bx=corners.length?Math.max(...corners.map(pt=>pt[0])):radius
+  const by=corners.length?Math.max(...corners.map(pt=>pt[1])):radius
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,maxR=0
+  const cells=centers(p,pitchX,pitchY).map((pt,i)=>{
+    const [x,y]=turn(pt)
+    minX=Math.min(minX,x-bx);minY=Math.min(minY,y-by)
+    maxX=Math.max(maxX,x+bx);maxY=Math.max(maxY,y+by)
+    if(corners.length) for(const [vx,vy] of corners) maxR=Math.max(maxR,Math.hypot(x+vx,y+vy))
+    else maxR=Math.max(maxR,Math.hypot(x,y)+radius)
+    return {id:i+1,x,y,z:0}
+  })
+  const area=hex?w*w*sqrt3/2:rect?w*h:Math.PI*radius**2
+  return {w,h,D,radius,area,pitchX,pitchY,corners,cells,minX,maxX,minY,maxY,
+    spanX:maxX-minX,spanY:maxY-minY,diameter:2*maxR}
+}
+// Placement is a rigid translation after the local rotation. No refitting of
+// incomplete rings or partial rows. The local axis is parallel to world +Z.
+function positionErrors(p){
+  const errors={}
+  for(const axis of ['X','Y','Z']){
+    const key='pos'+axis
+    if(!Number.isFinite(p[key])||Math.abs(p[key])>1e6)
+      errors[key]=axis+' 坐标应为 −1000000 至 1000000 mm 的数值'
+  }
+  return errors
+}
+function placement(p){
+  return {x:p.posX,y:p.posY,front:p.posZ,rear:p.posZ+p.t}
+}
+function worldPoint(base,cell){
+  return {id:cell.id,x:cell.x+base.x,y:cell.y+base.y,z:base.front}
+}
+function solve(p){
+  const errors={}
+  function range(key,title,min,max,integer=false){
+    const v=p[key]
+    if(!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v)))
+      errors[key]=title+'应为 '+min+' 至 '+max+' 的'+(integer?'整数':'数值')
+  }
+  if(!Object.hasOwn(shapes,p.shape)||!Object.hasOwn(layouts,p.layout)||!['radius','focus','aperture'].includes(p.mode)||
+    typeof p.flat1!=='boolean'||typeof p.flat2!=='boolean') return {errors:{model:'未知的形状、布局或求解模式'}}
+  range('width',p.shape==='rect'?'宽度':p.shape==='hex'?'对边距':'直径',0.001,10000)
+  if(p.shape==='rect')range('height','高度',0.001,10000)
+  range('gap','间隙',0,10000)
+  range('count','单元数量',1,2500,true)
+  if(p.layout==='matrix')range('columns','每行列数',1,2500,true)
+  range('rotation','旋转角度',-360,360)
+  Object.assign(errors,positionErrors(p))
+  if(Object.keys(errors).length)return {errors}
+  const geo=geometry(p)
+  const result={errors,geo,base:placement(p)}
+  range('t','中心厚度',0.001,10000)
+  range('n','折射率',1.000001,10)
+  if(p.mode==='focus')range('focus','目标焦距',0.001,1000000)
+  if(p.mode==='aperture')range('fNumber','相对孔径分母',0.001,1000000)
+  if(p.flat1&&p.flat2)errors.r1='两个表面均为平面，无法形成会聚透镜'
+  const inverse=p.mode!=='radius',solveFront=!p.flat1
+  for(const i of [1,2]){
+    const r=p['r'+i]
+    if(p['flat'+i]||inverse&&(solveFront?i===1:i===2))continue
+    if(!Number.isFinite(r)||r===0||Math.abs(r)>1e9) errors['r'+i]='R'+i+' 需为非零半径，平面请勾选“平面”'
+  }
+  if(Object.keys(errors).length)return result
+  const {n,t}=p, u=n-1, k=u*t/n
+  let c1=p.flat1?0:1/p.r1,c2=p.flat2?0:1/p.r2
+  if(inverse){
+    const f=p.mode==='focus'?p.focus:p.fNumber*geo.D
+    if(solveFront)c1=(1/(u*f)+c2)/(1+k*c2)
+    else c2=(c1-1/(u*f))/(1-k*c1)
+    const solved=solveFront?c1:c2
+    if(!Number.isFinite(solved)||Math.abs(solved)<1e-12){
+      errors[solveFront?'r1':'r2']='目标无法确定有限曲率半径，请更改固定面或目标值'
+      return result
+    }
+  }
+  const power=u*(c1-c2+k*c1*c2)
+  const {radius,D}=geo
+  for(const [key,c] of [['r1',c1],['r2',c2]]){
+    if(Math.abs(c)*radius>1+1e-12)errors[key]=key.toUpperCase()+' 绝对值过小，需覆盖最远顶点（至少 '+(Math.ceil(radius*1e4)/1e4)+' mm）'
+  }
+  if(!Number.isFinite(power)||power<1e-12)errors.power='光焦度需为正，请调整半径符号或面型'
+  if(Object.keys(errors).length)return result
+  const s1=sag(c1,radius),s2=sag(c2,radius),edge=t+s2-s1
+  if(edge<1e-9){
+    errors.t='镜面相交或边缘过薄，中心厚度须大于 '+(s1-s2).toFixed(5)+' mm'
+    return result
+  }
+  const f=1/power,bfl=(1-k*c1)*f,fNumber=f/D
+  result.lens={r1:c1?1/c1:null,r2:c2?1/c2:null,c1,c2,f,bfl,fNumber,relative:D/f,power,edge,s1,s2}
+  return result
+}
+// Only retain applicable editable inputs and synchronized solved quantities.
+function canonical(p,{lens:l}){
+  const a={...defaults}
+  for(const k of Object.keys(a))if(typeof p[k]===typeof a[k]&&(typeof a[k]!=='number'||Number.isFinite(p[k])))a[k]=p[k]
+  if(p.shape!=='rect')a.height=defaults.height
+  if(p.layout!=='matrix')a.columns=defaults.columns
+  a.focus=p.mode==='focus'?p.focus:l.f;a.fNumber=p.mode==='aperture'?p.fNumber:l.fNumber;a.r1=l.r1??defaults.r1;a.r2=l.r2??defaults.r2
+  return a
+}
+function makeJSON(p,result) {
+  const {geo:g,lens:l,base}=result
+  return JSON.stringify({
+    schema:'LensGrid/1',calculation:'paraxial_thick_lens_in_air',ray_traced:false,
+    units:{length:'mm',angle:'deg',power:'mm^-1',index:'dimensionless'},
+    convention:'centers_mm are global front vertices in mm. Rotate locally about +Z, then translate to the specified datum. Do not add the offset twice. Light +Z. Positive R means center at larger Z. Null radius means plane. Rotation CCW in XY. Dimensions before rotation. Only inputs are read on import.',
+    inputs:{...canonical(p,result),r1:l.r1,r2:l.r2},
+    placement:{frame:'LightTools XYZ',reference:'front_vertex_plane',x_mm:p.posX,y_mm:p.posY,z_mm:p.posZ,
+      front_vertex_z_mm:base.front,back_vertex_z_mm:base.rear},
+    master:{shape:p.shape,width_mm:g.w,height_mm:g.h,aperture_D_mm:g.D,outline_offsets_rotated_mm:g.corners,
+      front_radius_mm:l.r1,back_radius_mm:l.r2,center_thickness_mm:p.t,refractive_index:p.n,front_sag_mm:l.s1,back_sag_mm:l.s2,outer_edge_thickness_mm:l.edge},
+    paraxial:{efl_mm:l.f,bfl_mm:l.bfl,f_number:l.fNumber,D_over_f:l.relative,power_per_mm:l.power},
+    array:{layout:p.layout,columns:p.layout==='matrix'?p.columns:null,count:p.count,rotation_deg:p.rotation,gap_mm:p.gap,
+      pitch_x_mm:g.pitchX,row_spacing_mm:g.pitchY,span_x_mm:g.spanX,span_y_mm:g.spanY,origin_envelope_diameter_mm:g.diameter,
+      clear_area_mm2:g.area*p.count,centers_mm:g.cells.map(c=>worldPoint(base,c))}
+  },null,2)
+}
+function readJSON(text){
+  const obj=JSON.parse(text)
+  if(obj?.schema!=='LensGrid/1'||!obj.inputs)throw Error('请选择由 LensGrid 导出的 JSON 文件')
+  const p={}
+  // Old LensGrid/1 exports have no placement fields. Partial placement is invalid.
+  const legacy=!Object.keys(placementDefaults).some(key=>Object.hasOwn(obj.inputs,key))&&!obj.placement
+  for(const key of Object.keys(defaults)){
+    const v=legacy&&Object.hasOwn(placementDefaults,key)?placementDefaults[key]:obj.inputs[key]
+    if(v===null&&((key==='r1'&&obj.inputs.flat1===true)||(key==='r2'&&obj.inputs.flat2===true))){
+      p[key]=defaults[key];continue
+    }
+    if(typeof v!==typeof defaults[key]||typeof v==='number'&&!Number.isFinite(v))throw Error('缺失或无效的参数 '+key)
+    p[key]=v
+  }
+  const res=solve(p)
+  if(!res.lens)throw Error(Object.values(res.errors)[0])
+  return canonical(p,res)
+}
+function makeCSV(p,{geo:g,lens:l,base}){
+  const header='id,x_mm,y_mm,z_front_mm,rotation_deg,shape,layout,width_mm,height_mm,D_mm,gap_mm,pitch_x_mm,row_spacing_mm,R1_mm,R2_mm,front_plane,back_plane,thickness_mm,n,efl_mm,bfl_mm,D_over_f,f_number,edge_mm,calculation,ray_traced'
+  const common=[p.rotation,p.shape,p.layout,g.w,g.h,g.D,p.gap,g.pitchX,g.pitchY,l.r1??'',l.r2??'',+p.flat1,+p.flat2,p.t,p.n,l.f,l.bfl,l.relative,l.fNumber,l.edge,'paraxial',false]
+  const csvRow=arr=>arr.map(v=>typeof v==='number'?+v.toPrecision(14):v).join(',')
+  return '\uFEFF'+[header,...g.cells.map(cell=>{const {id,x,y,z}=worldPoint(base,cell);return csvRow([id,x,y,z,...common])})].join('\r\n')+'\r\n'
+}
+
+return {placementDefaults,defaults,shapes,layouts,sag,geometry,positionErrors,placement,worldPoint,solve,canonical,makeJSON,readJSON,makeCSV}
+})();
+const {icon}=(()=>{
+const lines={
+  arc:'M3 4h17q2 0 2 8t-2 8H3Q1 20 1 12t2-8M3 7h10q1.5 0 1.5 5T13 17H3M3 4q2 0 2 8t-2 8M11 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  lamp:'M6 8a6 6 0 1 1 12 0c0 4-3 4.5-3 8H9c0-3.5-3-4-3-8ZM9 19h6m-5 3h4M10 9l2 2 2-2m-2 2v5',
+  pulse:'M2 12h4l3-8 5 16 3-11 2 3h3',
+  polar:'M2 12h20M12 2v20M12 12C-2 0-2 24 12 12S26 24 12 12M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  points:'M5 5h.2M12 3h.2M19 6h.2M8 10h.2M14 11h.2M4 15h.2M10 17h.2M15 21h.2M20 15h.2',
+  sphere:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12a10 4 0 0 0 20 0M12 2a4 10 0 0 0 0 20',
+  oval:'M23 12a11 6.6 0 1 1-22 0 11 6.6 0 1 1 22 0M12 5.4a3 6.6 0 0 0 0 13.2',
+  tube:'M4 6a8 3 0 0 1 16 0v12a8 3 0 0 1-16 0ZM4 6a8 3 0 0 0 16 0',
+  locate:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M2 12h5m10 0h5M12 2v5m0 10v5M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  download:'M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+  upload:'M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4',
+  reset:'M3 11a9 9 0 1 1 2.65 7.4M3 4v7h7',
+  book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  chevron:'m6 9 6 6 6-6',
+  sheet:'M5 3h10l4 4v14H5zM14 3v5h5M5 12h14M5 16h14M11 12v9',
+  code:'M7 7 2 12l5 5m10-10 5 5-5 5M14 3l-4 18',
+  layers:'M12 2 2 7.5l10 5.4 10-5.4zM2 12l10 5.5L22 12M2 16.5 12 22l10-5.5',
+  hex:'M12 1.8 21 7v10l-9 5.2L3 17V7Z',
+  circle:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+  rect:'M2 5h20v14H2Z',
+  plus:'M12 5v14M5 12h14', minus:'M5 12h14',
+  lens:'M10.5 2.2c-7 5.7-7 13.9 0 19.6h3c7-5.7 7-13.9 0-19.6zm1.5 0v19.6M2 12h4m12 0h4',
+  check:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM7.5 12l3 3 6-6',
+  cells:'M12 2 17.2 5v6L12 14l-5.2-3V5ZM6.8 11l-5.2 3v5l5.2 3 5.2-3v-5m5.2-3 5.2 3v5l-5.2 3-5.2-3',
+  section:'M11 2C3 7 3 17 11 22h3V2ZM2 12h3m12 0h5m-4-8v4m0 8v4',
+  table:'M2.5 4.5h19v15h-19zM3 10h18M3 15h18M9 10v9',
+  hash:'M10 3 6 21M18 3l-4 18M4 9h17M3 15h17',
+  ruler:'M2 15 15 2l7 7L9 22ZM6 11l2.5 2.5m1-6 2.5 2.5m1-6 2.5 2.5',
+  grid:'M4 4h.1M12 4h.1M20 4h.1M4 12h.1M12 12h.1M20 12h.1M4 20h.1M12 20h.1M20 20h.1',
+  expand:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
+  collapse:'M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6',
+  fit:'M3 8V4h4m10 0h4v4M3 16v4h4m10 0h4v-4M8 8h8v8H8Z',
+  calculator:'M6 2.5h12a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5ZM8 7h8m-8 4h.2m3.7 0h.2m3.7 0h.2m-8 3.5h.2m3.7 0h.2m3.7 0h.2M8 18h.2m3.7 0h.2m3.7 0h.2',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v5m0-9v.15',
+  x:'m5 5 14 14M5 19 19 5'
+}
+function icon(key){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(['grid','points'].includes(key)?3.25:['hex','rect','circle'].includes(key)?1.55:1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+lines[key]+'"/></svg>'
+}
+
+return {icon}
+})();
+const {arraySVG,sectionSVG}=(()=>{
+
+const fmt=x=>Math.abs(x)<.1?+x.toPrecision(4):x.toFixed(2)
+const label=(x,y,t,attrs='')=>`<text x="${x}" y="${y}" font-size="13" fill="#516786" text-anchor="middle" dominant-baseline="central" ${attrs}>${t}</text>`
+function measure(x1,y1,x2,y2,offset,t,vertical=false){
+  const d=vertical?y2-y1:x2-x1
+  const pad=String(t).length*3.8+8, middle=d/2,mark=Math.sign(offset)
+  const room=d>pad*2+16
+  const below=!room&&!vertical
+  const pos=room||below?middle:d+pad+3
+  return `<g transform="translate(${x1} ${y1}) ${vertical?'rotate(90)':''}">
+    <path fill="none" stroke="#8195b1" stroke-width="1" d="M0 ${mark*5}V${offset+mark*7}M${d} ${mark*5}V${offset+mark*7}M0 ${offset}H${room?middle-pad:d}${room?'M'+(middle+pad)+' '+offset+'H'+d:''}"/>
+    <path fill="#7289a7" transform="translate(0 ${offset})" d="M0 0l7 -2.6v5.2ZM${d} 0l-7 -2.6v5.2Z"/>
+    ${label(pos,below?offset+mark*14:offset,t,`font-weight="500" style="paint-order:stroke;stroke:#f8fafe;stroke-width:4" ${vertical?'transform="rotate(180 '+pos+' '+offset+')"':''}`)}
+    </g>`
+}
+function axes(H,mobile,section=false){
+  const l=mobile?23:30
+  return `<g transform="translate(${mobile?24:35} ${H-(mobile?22:31)})">
+    <path d="M0 0H${l}M0 0V-${l}" fill="none" stroke="#6681a5" stroke-width="1.45"/>
+    <path fill="#6681a5" d="M${l} 0l-6 -2.8v5.6ZM0 -${l}l-2.8 6h5.6Z"/>
+    <circle r="3" fill="#6681a5"/>
+    ${label(0,-l-10,'Y')}${label(l+11,0,section?'Z':'X')}
+  </g>`
+}
+function defs(shape,w,h,selected,detail,stroke){
+  const half=w/2,top=h/2,id=selected?'selected':'normal'
+  const outline=shape==='circle'?`<circle r="${half}"`:shape==='rect'?`<rect x="-${half}" y="-${top}" width="${w}" height="${h}"`:
+    `<path d="M0 -${top}L${half} -${top/2}V${top/2}L0 ${top}L-${half} ${top/2}V-${top/2}Z"`
+  const border=selected?'#1558f3':'#4b8ee8'
+  const color=selected?'#4893ff':'#c9e4ff'
+  const grad=(name,tag,attrs,colors)=>`<${tag} id="${name+id}" ${attrs}>${colors.map(([offset,fill,alpha=1])=>`<stop offset="${offset}%" stop-color="${fill}" stop-opacity="${alpha}"/>`).join('')}</${tag}>`
+  const glass=grad('glass','linearGradient','x1="0%" x2="68%" y1="0%" y2="100%"',selected?
+    [[0,'#7db5ff'],[22,'#aad2ff'],[48,'#5599fe'],[82,'#327dfe'],[100,'#6eb6ff']]:
+    [[0,'#c2dfff'],[24,'#eaf7ff'],[50,'#d5ecff'],[80,'#aed5ff'],[100,'#d8f3ff']])
+  const rim=grad('rim','linearGradient','x1="17%" x2="76%" y1="8%" y2="100%"',[[0,'#ffffff'],[32,'#ffffff',.63],[65,'#529cff',.15],[90,'#e2f7ff'],[100,'#fff']])
+  const ring=grad('ring','radialGradient','cx="48%" cy="47%" r="54%"',[[0,'#fff',0],[59,'#fff',.015],[82,selected?'#0054ff':'#3c8aff',.13],[96,selected?'#0044eb':'#1670ef',.35],[100,'#0051e3',.12]])
+  const gleam=grad('gleam','linearGradient','x1="30%" x2="69%" y1="0%" y2="80%"',[[0,'#fff',.88],[46,'#fff',.48],[100,'#fff',0]])
+  return `${glass}${rim}${ring}${gleam}
+  <clipPath id="clip${id}">${outline}/></clipPath>
+  <g id="${id}">
+  ${outline} fill="${detail?'url(#glass'+id+')':color}"/>
+  ${detail?`<g clip-path="url(#clip${id})">
+    ${outline} fill="url(#ring${id})"/>
+    <g transform="scale(${w/100} ${h/100})">
+      <path fill="url(#gleam${id})" d="M-45 -20Q-7 -61 33 -29C19 -12 -26 -10 -44 9Z"/>
+      <path fill="#fff" opacity=".42" d="M-39 -20Q-17 -39 9 -37Q-18 -35 -39 -15Z"/>
+      <path fill="#e4f8ff" opacity=".5" d="M-18 34Q19 40 42 4Q35 38 -18 34Z"/>
+    </g>
+    ${outline} fill="none" stroke="url(#rim${id})" stroke-width="${stroke*1.7}" transform="scale(.94)"/>
+    </g>`:''}
+    ${outline} fill="none" class="rim" stroke="${border}" stroke-linejoin="round" stroke-width="${selected?Math.max(1.75,stroke*1.7):stroke}"/>
+  </g>`
+}
+function centerLines(x,y,W,H){
+  return `<path fill="none" stroke="#87a4cc" stroke-width="1" opacity=".69" stroke-dasharray="6 5" d="M0 ${y}H${W}M${x} 0V${H}"/>`
+}
+function arraySVG(p,g,v,W,H){
+  const mobile=W<550
+  const side=v.dims?(mobile?44:62):18
+  const head=v.dims?(mobile?43:53):20,foot=mobile?62:50
+  const scale=Math.min((W-side*2)/g.spanX,(H-head-foot)/g.spanY)*v.zoom
+  const cx=W/2+v.x,cy=(H+head-foot)/2+v.y
+  const ox=cx-(g.maxX+g.minX)*scale/2,oy=cy+(g.maxY+g.minY)*scale/2
+  const left=cx-g.spanX*scale/2,top=cy-g.spanY*scale/2
+  const sw=g.w*scale,sh=g.h*scale,min=Math.min(sw,sh),detail=min>14
+  const stroke=Math.max(.48,Math.min(1.3,min*.022))
+  const size=Math.max(8,Math.min(15,min/(String(g.cells.length).length*.82+1.4)))
+  const base=placement(p)
+  const cell=({id,x,y})=>{
+    const globalPoint=worldPoint(base,{x,y})
+    const px=ox+x*scale,py=oy-y*scale
+    if(px<-Math.max(sw,sh)||px>W+Math.max(sw,sh)||py<-Math.max(sw,sh)||py>H+Math.max(sw,sh))return ''
+    const on=id===v.selected
+    const text=v.numbers&&min>=size*1.2?label(0,.5,id,`style="font-size:${size}px;fill:${on?'white':'#184d92'};font-weight:600"`):
+      on&&min>18?' <circle r="3.4" fill="#fff" stroke="#2069f1" stroke-width="1.15"/>':''
+    return `<g transform="translate(${px} ${py})" data-cell="${id}">
+      <title>单元 ${id}　X ${globalPoint.x.toFixed(4)}　Y ${globalPoint.y.toFixed(4)}　Z ${Number.isFinite(base.front)?base.front.toFixed(4):"—"} mm</title>
+      <use href="#${on?'selected':'normal'}" transform="rotate(${-p.rotation})"/>${text}</g>`
+  }
+  const dims=v.dims?
+    measure(left,top,W/2+v.x+g.spanX*scale/2,top,mobile?-22:-28,fmt(g.spanX)+' mm')+
+    measure(left,top,left,top+g.spanY*scale/2*2,mobile?24:33,fmt(g.spanY)+' mm',true):''
+  return `<defs>${defs(p.shape,sw,sh,false,detail,stroke)}${defs(p.shape,sw,sh,true,detail,stroke)}</defs>
+    ${centerLines(ox,oy,W,H)}
+    <g ${detail&&v.zoom<2&&g.cells.length<180?'style="filter:drop-shadow(0 3px 4px #367de524)"':''}>
+      ${g.cells.filter(c=>c.id!==v.selected).map(cell).join('')}${cell(g.cells[v.selected-1])}
+    </g>
+    ${dims}${axes(H,mobile)}`
+}
+function sectionSVG(p,g,l,v,W,H){
+  const mobile=W<550,r=g.radius
+  const left0=Math.min(l.s1,0),right0=p.t+Math.max(l.s2,0)
+  const k=Math.min((W-(mobile?142:175))/(right0-left0),Math.max(20,H-166)/(2*r))*v.zoom
+  const cx=W/2+v.x,cy=H/2-17+v.y,front=cx-(right0+left0)*k/2,back=front+p.t*k
+  const left=front+left0*k,right=front+right0*k
+  const h=r*k
+  // A true-scale meridional slice through the most distant aperture vertices.
+  const arc=(c,z,flip)=>{
+    let d=''
+    for(let j=0;j<=160;j++){
+      const y=r*Math.sin(Math.PI*(j/160-.5))*(flip?-1:1)
+      d+=(j===0&&!flip?'M':'L')+(z+sag(c,y)*k)+' '+(cy+y*k)
+    }
+    return d
+  }
+  const dims=v.dims?
+    measure(left,cy-h,left,cy+h,32,fmt(2*r)+' mm',true)+
+    measure(front,cy+h,back,cy+h,26,'t = '+fmt(p.t)+' mm'):''
+  return `<defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2=".4">
+      <stop stop-color="#70b6ff"/><stop offset=".26" stop-color="#dbefff"/><stop offset=".5" stop-color="#badaff"/><stop offset=".92" stop-color="#90c6ff"/><stop offset="1" stop-color="#69a9f9"/>
+    </linearGradient></defs>
+    <path d="${arc(l.c1,front,false)}${arc(l.c2,back,true)}Z" fill="url(#glass)" fill-opacity=".82" stroke="#2870dc" stroke-width="1.75"/>
+    <path d="M0 ${cy}H${W}" stroke="#859ec0" stroke-dasharray="8 5"/>
+    ${dims}
+    ${label(cx,cy-h-30,'母透镜 · 最大径向剖面')}
+    ${label(Math.max(left-(v.dims?62:30),18),cy-16,p.flat1?'平面':'R₁')}
+    ${label(Math.min(right+34,W-18),cy-16,p.flat2?'平面':'R₂')}
+    ${axes(H,mobile,true)}`
+}
+
+
+return {arraySVG,sectionSVG}
+})();
+const {macro}=(()=>{
+const body="SolidList$ = LTDBLIST$(\"COMPONENTS[1]\", \"SOLID\")\nSolidKey$ = LTLISTNEXT$(SolidList$)\nIF SolidKey$ <> \"\" THEN\n    PRINT \"ERROR: use a NEW EMPTY model; existing solids found.\"\n    END\nEND IF\nSTATUS = LTCMD(\"\\V3D\")\nIF STATUS <> 0 THEN\n    PRINT \"ERROR: cannot activate 3D view. Status=\"; STATUS\n    END\nEND IF\n\nFOR ICELL = 1 TO NUNIT\n    CX = PX(ICELL)\n    CY = PY(ICELL)\n    CZ = BASEZ\n    REM Front vertex, front rim, rear rim, rear vertex, axis direction.\n    CMD$ = \"Sketch4PtLens \" + LTCOORD3$(CX, CY, CZ)\n    CMD$ = CMD$ + \" \" + LTCOORD3$(CX, CY + BUILDRADIUS, ZFRONTEDGE)\n    CMD$ = CMD$ + \" \" + LTCOORD3$(CX, CY + BUILDRADIUS, ZREAREDGE)\n    CMD$ = CMD$ + \" \" + LTCOORD3$(CX, CY, CZ + THICKNESS)\n    CMD$ = CMD$ + \" \" + LTCOORD3$(CX, CY, CZ + 1)\n    STATUS = LTCMD(CMD$)\n    IF STATUS <> 0 THEN\n        PRINT \"ERROR: Sketch4PtLens failed. Cell=\"; ICELL; \" Status=\"; STATUS\n        PRINT CMD$\n        END\n    END IF\n    NSOLID = 0\n    SolidList$ = LTDBLIST$(\"COMPONENTS[1]\", \"SOLID\")\n    SolidKey$ = LTLISTNEXT$(SolidList$)\n    WHILE SolidKey$ <> \"\"\n        NSOLID = NSOLID + 1\n        SolidKey$ = LTLISTNEXT$(SolidList$)\n    WEND\n    IF NSOLID <> ICELL THEN\n        PRINT \"ERROR: circular parent solid was not completed.\"\n        PRINT CMD$\n        END\n    END IF\n    LensName$ = LTDBGET$(\"SOLID[@Last]\", \"Name\")\n    IF LensName$ = \"\" THEN\n        PRINT \"ERROR: no circular parent lens was created.\"\n        END\n    END IF\n\n    IF SHAPE <> 1 THEN\n        REM Polygon prism extends beyond both optical surfaces.\n        PAD = THICKNESS + 1\n        ZLOW = CZ - PAD\n        ZHIGH = CZ + THICKNESS + PAD\n        CMD$ = \"ExtrudedPrism\"\n        FOR IVERT = 1 TO NVERT\n            CMD$ = CMD$ + \" \" + LTCOORD3$(CX + VX(IVERT), CY + VY(IVERT), ZLOW)\n        NEXT IVERT\n        CMD$ = CMD$ + \" \" + LTCOORD3$(CX + VX(NVERT), CY + VY(NVERT), ZHIGH)\n        CMD$ = CMD$ + \" \" + LTCOORD3$(CX + VX(NVERT - 1), CY + VY(NVERT - 1), ZHIGH)\n        STATUS = LTCMD(CMD$)\n        IF STATUS <> 0 THEN\n            PRINT \"ERROR: ExtrudedPrism failed. Cell=\"; ICELL; \" Status=\"; STATUS\n            PRINT CMD$\n            PRINT \"Report this command and the LT9 error text.\"\n            END\n        END IF\n        NSOLID = 0\n        SolidList$ = LTDBLIST$(\"COMPONENTS[1]\", \"SOLID\")\n        SolidKey$ = LTLISTNEXT$(SolidList$)\n        WHILE SolidKey$ <> \"\"\n            NSOLID = NSOLID + 1\n            SolidKey$ = LTLISTNEXT$(SolidList$)\n        WEND\n        IF NSOLID <> ICELL + 1 THEN\n            PRINT \"ERROR: polygon prism was not completed.\"\n            PRINT CMD$\n            END\n        END IF\n        PrismName$ = LTDBGET$(\"SOLID[@Last]\", \"Name\")\n        IF PrismName$ = \"\" OR PrismName$ = LensName$ THEN\n            PRINT \"ERROR: polygon prism was not created as a new solid.\"\n            END\n        END IF\n        CMD$ = \"Select \" + LTSTR$(LensName$) + \" More \" + LTSTR$(PrismName$)\n        STATUS = LTCMD(CMD$)\n        IF STATUS <> 0 THEN\n            PRINT \"ERROR: selecting Boolean operands failed.\"\n            PRINT CMD$\n            END\n        END IF\n        STATUS = LTCMD(\"Intersect\")\n        IF STATUS <> 0 THEN\n            PRINT \"ERROR: Intersect failed. Cell=\"; ICELL; \" Status=\"; STATUS\n            END\n        END IF\n    END IF\n\n    REM Expect one final solid per completed cell.\n    NSOLID = 0\n    SolidList$ = LTDBLIST$(\"COMPONENTS[1]\", \"SOLID\")\n    SolidKey$ = LTLISTNEXT$(SolidList$)\n    WHILE SolidKey$ <> \"\"\n        NSOLID = NSOLID + 1\n        SolidKey$ = LTLISTNEXT$(SolidList$)\n    WEND\n    IF NSOLID <> ICELL THEN\n        PRINT \"ERROR: unexpected solid count after cell \"; ICELL\n        PRINT \"Expected=\"; ICELL; \" Actual=\"; NSOLID\n        PRINT \"Partial geometry remains. Use a new model to retry.\"\n        END\n    END IF\n    PRINT \"Created cell \"; ICELL; \" at \"; CX; \", \"; CY; \", \"; CZ\nNEXT ICELL\n\n"
+const material="REM Set glass on every final solid, including Boolean results.\nSolidList$ = LTDBLIST$(\"COMPONENTS[1]\", \"SOLID\")\nSolidKey$ = LTLISTNEXT$(SolidList$)\nNMATERIAL = 0\nWHILE SolidKey$ <> \"\"\n    STATUS = LTDBSET(SolidKey$, \"Material\", GLASS$)\n    IF STATUS <> 0 THEN\n        PRINT \"ERROR: geometry created but material assignment failed.\"\n        PRINT \"Material=\"; GLASS$; \" Status=\"; STATUS\n        PRINT \"Check the exact material name in your installed catalogue.\"\n        END\n    END IF\n    NMATERIAL = NMATERIAL + 1\n    SolidKey$ = LTLISTNEXT$(SolidList$)\nWEND\nIF NMATERIAL <> NUNIT THEN\n    PRINT \"ERROR: material count mismatch. Inspect geometry.\"\n    END\nEND IF\n"
+
+const num=x=>String(+x.toFixed(12))
+function macro(p,{geo:g,lens:l,base},single,glass=''){
+  if(!l)throw Error('请先修正透镜参数')
+  if(!/^[A-Za-z0-9_. +()-]{0,64}$/.test(glass))throw Error('材料名请使用不超过 64 位的英文字母、数字、空格或 . + - _ ( )')
+  const cells=single?[base]:g.cells.map(cell=>worldPoint(base,cell))
+  let r=g.radius
+  if(g.corners.length){
+    r*=1.0001
+    if(Math.max(Math.abs(l.c1),Math.abs(l.c2))*r>=1||p.t+sag(l.c2,r)-sag(l.c1,r)<=0)
+      throw Error('裁切前的圆坯余量不足，请增大曲率半径或中心厚度')
+  }
+  const front=sag(l.c1,r),rear=p.t+sag(l.c2,r)
+  const rows=['REM LensGrid - mm, +Z, new empty model. LT9 runtime unverified.',
+    'REM R1='+ (l.r1??'plane')+' R2='+(l.r2??'plane')+' n_reference='+p.n,
+    'REM Material must be verified in the installed catalog.',
+    'REM World XYZ in mm. Front vertex plane; X='+num(p.posX)+' Y='+num(p.posY)+' Z='+num(p.posZ),
+    'BASEZ = '+num(base.front),
+    'NUNIT = '+cells.length,'SHAPE = '+({circle:1,rect:2,hex:3})[p.shape],
+    'THICKNESS = '+num(p.t),'BUILDRADIUS = '+num(r),'ZFRONTEDGE = BASEZ + ('+num(front)+')','ZREAREDGE = BASEZ + ('+num(rear)+')',
+    'GLASS$ = "'+glass+'"','NVERT = '+g.corners.length,'DIM VX(6)','DIM VY(6)',
+    'DIM PX('+cells.length+')','DIM PY('+cells.length+')']
+  g.corners.forEach(([x,y],i)=>rows.push('VX('+(i+1)+') = '+num(x),'VY('+(i+1)+') = '+num(y)))
+  cells.forEach(({x,y},i)=>rows.push('PX('+(i+1)+') = '+num(x),'PY('+(i+1)+') = '+num(y)))
+  rows.push(body.replace('PAD = THICKNESS + 1','PAD = '+num(1+Math.max(Math.abs(front),Math.abs(rear),p.t))),
+    glass?material:'PRINT "Geometry only. Assign the correct optical material manually."',
+    'STATUS = LTCMD("Fit")','PRINT "Inspect dimensions and material before ray tracing."','END','')
+  return rows.join('\n').replaceAll('\n','\r\n')
+}
+
+return {macro}
+})();
+const {xeSampleText,isXeMesh,isXeVL,isXeVLText,checkXeMesh,readXeMesh,xeSampleMesh,isXeSample,xeMeshText,xeMeshInfo,xeAnglePoints}=(()=>{
+// Supplied example, kept separate from a user-selected file.
+const xeSampleText="spheremesh: 1 72 0 0 360 180\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0.6889\r\n0.6895\r\n0.6943\r\n0.6986\r\n0.7014\r\n0.7031\r\n0.7147\r\n0.7237\r\n0.7259\r\n0.7367\r\n0.7379\r\n0.7596\r\n0.7766\r\n0.7964\r\n0.8159\r\n0.8241\r\n0.8602\r\n0.8710\r\n0.8851\r\n0.8917\r\n0.9190\r\n0.9379\r\n0.9560\r\n0.9333\r\n0.9072\r\n0.8840\r\n0.8562\r\n0.8342\r\n0.8354\r\n0.8348\r\n0.8357\r\n0.8685\r\n0.9157\r\n0.9289\r\n0.9633\r\n0.9896\r\n1.0000\r\n0.9732\r\n0.9765\r\n0.7862\r\n0.6591\r\n0.5031\r\n0.4050\r\n0.4014\r\n0.4020\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0\r\n0"
+const dec=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eEdD][+-]?\d+)?$/
+const value=s=>dec.test(s)?Number(s.replace(/[dD]/,'e')):NaN
+const clean=s=>s.replace(/^\uFEFF/,'').replace(/−/g,'-').replace(/(?:#|!|\/\/).*$/gm,'').trim()
+const split=line=>line.trim().split(/[\s,，;；]+/)
+function isXeMesh(input){
+  return !!input&&input.format==='spheremesh'
+}
+// V \ L tables carry one azimuth heading and one polar bin center per row.
+// Use the same representation as a rotationally symmetric one-column mesh.
+// Keep the original row direction and the numeric heading for JSON and editing.
+const vlHeader=/^v[ \t]*[\\\/＼／][ \t]*l(?=[\s,，;；]|$)/i
+function isXeVL(m){
+  return isXeMesh(m)&&Object.hasOwn(m,'vlAzimuth')
+}
+function isXeVLText(raw){
+  return vlHeader.test(clean(raw).split(/\r\n?|\n/).map(s=>s.trim()).find(s=>s&&!s.startsWith(';'))||'')
+}
+const centerAt=(i,n,order)=>(order==='descending'?n-i-.5:i+.5)*180/n
+function readVL(lines,name){
+  const fields=split(lines[0].replace(vlHeader,'').replace(/^[\s,，;；]+/,''))
+  if(fields.length!==1)throw Error('V-L 表仅支持一个方位角和一列强度，请勿将多个方位角的强度合并')
+  const vlAzimuth=value(fields[0])
+  if(!Number.isFinite(vlAzimuth)||Math.abs(vlAzimuth)>360)throw Error('请核对 V-L 表头中的方位角')
+  const n=lines.length-1
+  if(n<2||n>10000)throw Error('V-L 表需提供 2 至 10000 行角度中心与相对强度')
+  const rows=lines.slice(1).map((s,i)=>{
+    const row=split(s).map(value)
+    if(row.length!==2||!row.every(Number.isFinite))throw Error('V-L 数据第 '+(i+1)+' 行应为一个角度和一个强度')
+    return row
+  })
+  const order=rows[0][0]>rows.at(-1)[0]?'descending':'ascending'
+  for(const [i,[angle]] of rows.entries()){
+    const expected=centerAt(i,n,order)
+    if(Math.abs(angle-expected)>1e-6){
+      throw Error('V-L 表应按同一方向列出 0° 至 180° 各等宽区间的中心。数据第 '+(i+1)+' 行应为 '+deg(expected)+'，请检查缺行、重复或角度顺序')
+    }
+  }
+  const mesh={format:'spheremesh',vlAzimuth,name,order,mode:'bins',lo:0,hi:180,values:rows.map(row=>row[1])}
+  checkXeMesh(mesh)
+  return mesh
+}
+function checkXeMesh(m){
+  if(!isXeMesh(m)||!Array.isArray(m.values))throw Error('角度切趾数据格式无效')
+  if(!['descending','ascending'].includes(m.order)||!['bins','nodes'].includes(m.mode))throw Error('请核对行序和角度划分')
+  const {values,lo,hi}=m
+  if(isXeVL(m)&&(!Number.isFinite(m.vlAzimuth)||Math.abs(m.vlAzimuth)>360||lo!==0||hi!==180||values.length<2||m.mode!=='bins'))throw Error('V-L 数据需为覆盖 0° 至 180° 的单列角度中心表')
+  if(typeof m.name!=='string'||m.name.length>255)throw Error('切趾文件名称无效')
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||lo<0||hi>180||lo>=hi)throw Error('极角范围必须递增且位于 0° 至 180° 之间')
+  if(!values.length||values.length>10000||values.length===1&&m.mode==='nodes')throw Error('网格需要 1 至 10000 行，端点模式至少需要 2 行')
+  if((hi-lo)/values.length<1e-5)throw Error('角度间隔过小，请核对范围')
+  for(const [i,w] of values.entries()){
+    if(!Number.isFinite(w)||w<0||w>1e100)throw Error('第 '+(i+1)+' 个强度值无效，请输入非负有限数')
+  }
+  if(!values.some(v=>v>0))throw Error('切趾强度不能全部为零')
+}
+function readXeMesh(raw,{name='',order='descending',mode='bins'}={}){
+  const lines=clean(raw).split(/\r\n?|\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith(';'))
+  if(vlHeader.test(lines[0]||''))return readVL(lines,name)
+  if(!/^spheremesh\s*:/i.test(lines[0]||''))return null
+  const header=split(lines.shift().replace(/^spheremesh\s*:\s*/i,'')).map(value)
+  if(header.length!==6||!header.every(Number.isFinite))throw Error('spheremesh 文件头应包含列数、行数和四个角度边界')
+  const [n,m,az0,lo,az1,hi]=header
+  if(n!==1||Math.abs(az1-az0-360)>1e-7)throw Error('仅支持单列、方位角覆盖 360° 的轴对称切趾文件。请勿将多列数据拼接成一列')
+  if(!Number.isInteger(m)||m<1||m>10000)throw Error('切趾行数应为 1 至 10000 的整数')
+  const values=lines.flatMap(split).map(value)
+  if(values.length!==m)throw Error('文件头声明 '+m+' 个强度值，实际读到 '+values.length+' 个')
+  const mesh={format:'spheremesh',name,order,mode,lo,hi,values}
+  checkXeMesh(mesh)
+  return mesh
+}
+const xeSampleMesh=readXeMesh(xeSampleText,{name:'xenon(1).txt'})
+Object.freeze(xeSampleMesh.values)
+Object.freeze(xeSampleMesh)
+function isXeSample(m){
+  return isXeMesh(m)&&!isXeVL(m)&&m.name===xeSampleMesh.name&&m.lo===0&&m.hi===180&&m.values.length===xeSampleMesh.values.length&&m.values.every((v,i)=>v===xeSampleMesh.values[i])
+}
+function xeMeshText(m){
+  if(isXeVL(m))return 'V \\ L\t'+m.vlAzimuth+'\n'+m.values.map((v,i)=>centerAt(i,m.values.length,m.order)+'\t'+v).join('\n')
+  return 'spheremesh: 1 '+m.values.length+' 0 '+m.lo+' 360 '+m.hi+'\n'+m.values.join('\n')
+}
+const deg=v=>String(+v.toFixed(5))+'°'
+function xeMeshInfo(m){
+  const n=m.values.length,bins=m.mode==='bins',step=(m.hi-m.lo)/(bins?n:n-1)
+  const high=Math.max(...m.values),k=m.values.indexOf(high)
+  const j=m.order==='descending'?n-1-k:k
+  const count=n+(bins?' 格':' 点')
+  const peak=m.values.lastIndexOf(high)!==k?'多处并列':deg(m.lo+j*step)+(bins?'–'+deg(m.lo+(j+1)*step):'')
+  const order=m.order==='descending'?'大角到小角':'小角到大角'
+  const center=isXeVL(m)&&m.values.lastIndexOf(high)===k?deg(centerAt(k,n,m.order)):null
+  return {peak,center,high,step:deg(step),count,order,range:deg(m.lo)+'–'+deg(m.hi)}
+}
+// Repeated boundaries encode jumps. They have zero solid angle, so no samples
+// leak across a dark bin. Both the polar plot and the inverse CDF use this path.
+function xeAnglePoints(angle){
+  if(!isXeMesh(angle))return angle
+  const {lo,hi,values,order,mode}=angle,n=values.length
+  const points=[]
+  if(lo>0)points.push([0,0],[lo,0])
+  for(let j=0;j<n;j++){
+    const v=values[order==='descending'?n-1-j:j]
+    if(mode==='bins')points.push([lo+(hi-lo)*j/n,v],[lo+(hi-lo)*(j+1)/n,v])
+    else points.push([lo+(hi-lo)*j/(n-1),v])
+  }
+  if(hi<180)points.push([hi,0],[180,0])
+  return points
+}
+
+return {xeSampleText,isXeMesh,isXeVL,isXeVLText,checkXeMesh,readXeMesh,xeSampleMesh,isXeSample,xeMeshText,xeMeshInfo,xeAnglePoints}
+})();
+const {arcDefaults,arcIsPaper,arcOffset,arcLabels,arcColors,arcErrors,arcParts,arcPlan,arcPicker,arcStart}=(()=>{
+// Zhu et al., Acta Optica Sinica 36, 0422003 (2016), Fig. 2 & sections 2.1–2.3.
+// Each cylinder starts at the cathode. The published weights are powers, not densities.
+const arcDefaults=Object.freeze({
+  gap:10,spotR:.25,coreR:1,coreH:3.5,outerR:1.25,outerH:6,spotP:1,coreP:11.5,outerP:5
+})
+const arcIsPaper=a=>Object.keys(arcDefaults).every(k=>a[k]===arcDefaults[k])
+const arcOffset=a=>a.gap*7/100
+const arcLabels={spot:'阴极斑',core:'核心区',outer:'非核心区'}
+const arcColors={spot:'#ba5706',core:'#007f7a',outer:'#2563cf'}
+function arcErrors(a){
+  const e={}
+  if(!a||typeof a!=='object'||Array.isArray(a))return {arc:'缺少双柱一球参数'}
+  const names={gap:'极间距',spotR:'阴极斑半径',coreR:'小圆柱半径',coreH:'小圆柱高度',outerR:'大圆柱半径',outerH:'大圆柱高度'}
+  for(const [k,name] of Object.entries(names)){
+    if(!Number.isFinite(a[k])||a[k]<.001||a[k]>1000)e[k]=name+'应在 0.001 至 1000 mm 之间'
+  }
+  for(const [id,name] of Object.entries(arcLabels)){
+    const v=a[id+'P']
+    if(!Number.isFinite(v)||v<0||v>1e9||(v>0&&v<1e-9))e[id+'P']=name+'功率比应为 0 或 10⁻⁹ 至 10⁹ 的数值'
+  }
+  if(Object.keys(e).length)return e
+  if(a.spotP+a.coreP+a.outerP===0)e.spotP='至少保留一个正功率比'
+  if(a.coreR>=a.outerR)e.outerR='大圆柱半径须大于小圆柱半径'
+  if(a.coreH>=a.outerH)e.outerH='大圆柱高度须大于小圆柱高度'
+  if(a.outerH>a.gap)e.gap='极间距不能小于大圆柱高度'
+  const d=arcOffset(a)
+  if(a.spotR>a.coreR||a.spotR>d||d+a.spotR>a.coreH+1e-12)e.spotR='阴极斑球须完全落在小圆柱内，请核对半径、极间距和高度'
+  return e
+}
+function arcParts(a){
+  const sum=a.spotP+a.coreP+a.outerP
+  return Object.keys(arcLabels).map(id=>{
+    const r=a[id+'R'],h=a[id+'H']??0
+    return {id,shape:h?'cylinder':'sphere',radius_mm:r,height_mm:h||null,
+      centerOffset_mm:h?h/2:arcOffset(a),area_mm2:h?2*Math.PI*r*(r+h):4*Math.PI*r*r,
+      fraction:a[id+'P']/sum}
+  })
+}
+// Round quotas with a guaranteed ray for each live emitter. Use weights for the
+// exact fractional flux, even when the requested count is small or indivisible.
+function arcPlan(p){
+  if(!Number.isInteger(p.count)||p.count<1||p.count>500000||Object.keys(arcErrors(p.arc)).length)throw Error('组合光源参数无效')
+  const parts=arcParts(p.arc)
+  let n=0
+  for(const q of parts){
+    q.count=q.fraction?Math.max(1,Math.floor(q.fraction*p.count)):0
+    n+=q.count
+  }
+  while(n!==p.count){
+    const step=Math.sign(p.count-n)
+    let best,deficit=-Infinity
+    for(const q of parts){
+      const d=step*(q.fraction*p.count-q.count)
+      if(q.fraction&&q.count+step>0&&d>deficit){best=q;deficit=d}
+    }
+    if(!best)throw Error('光线数量小于发光子光源数')
+    best.count+=step;n+=step
+  }
+  return parts
+}
+function arcPicker(p){
+  const parts=arcPlan(p).filter(q=>q.count)
+  for(const q of parts){q.used=0;q.weight=q.fraction/q.count}
+  return ()=>{
+    // Interleave at the midpoint of each stratum for a representative preview.
+    let next=null,t=Infinity
+    for(const q of parts){
+      const v=(q.used+.5)/q.count
+      if(v<t){next=q;t=v}
+    }
+    next.used++
+    return next
+  }
+}
+// Match the quantile of the axial component of the ray to that of the surface
+// normal under uniform area. This preserves the input global angular distribution.
+// If a strongly one-sided file would point into a surface, use its opposite point.
+function arcStart(part,u,az,mu,rand){
+  const {radius_mm:r,height_mm:h,centerOffset_mm:d}=part
+  const x=Math.cos(az),y=Math.sin(az)
+  if(!h){
+    const z=2*u-1,s=Math.sqrt(Math.max(0,1-z*z))
+    const sign=z*mu+s*Math.sqrt(1-mu*mu)<0?-1:1
+    return [sign*r*s*x,sign*r*s*y,d+sign*r*z]
+  }
+  const cap=r/(2*(h+r))
+  if(u<cap||u>=1-cap){
+    const a=2*Math.PI*rand(),b=r*Math.sqrt(rand())
+    return [b*Math.cos(a),b*Math.sin(a),mu<0?0:h]
+  }
+  return [r*x,r*y,h*rand()]
+}
+
+return {arcDefaults,arcIsPaper,arcOffset,arcLabels,arcColors,arcErrors,arcParts,arcPlan,arcPicker,arcStart}
+})();
+const {xeDefaults,xeComposite,xePolarAxis,readXeCurve,xeErrors,xeLength,xeVolume,xeArcModel,xeJSON,readXeJSON,xeSampler,xeHeader,xeFile}=(()=>{
+
+
+// Single solid volume or three nested emitting surfaces. Coordinates in the design are always mm.
+// An empty optical flux means 1 W for normalization, never the electrical rating.
+const xeDefaults=Object.freeze({
+  shape:'ellipsoid',diameter:1,length:3,axis:'+Z',x:0,y:0,z:0,
+  electrical:5000,flux:null,count:10000,angle:xeSampleMesh,spectrum:null,wavelength:550
+})
+const xeComposite=Object.freeze({...xeDefaults,shape:'composite',arc:arcDefaults})
+const xePolarAxis=p=>p.shape==='composite'?(p.axis[0]==='+'?'-':'+')+p.axis[1]:p.axis
+const limits={
+  diameter:['直径',.001,1000],length:['轴向长度',.001,1000],x:['中心 X',-1e6,1e6],y:['中心 Y',-1e6,1e6],z:['中心 Z',-1e6,1e6],
+  electrical:['额定电功率',1e-9,1e9],flux:['辐射功率',1e-9,1e9],count:['光线数量',1,500000],wavelength:['波长',1,1e6]
+}
+const radians=Math.PI/180
+const number=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i
+function checkPairs(pairs,kind){
+  const angular=kind==='angle'
+  if(!Array.isArray(pairs)||pairs.length<2||pairs.length>10000)throw Error('请输入 2 至 10000 行数据')
+  let last=-Infinity,positive=false
+  for(const [i,row] of pairs.entries()){
+    if(!Array.isArray(row)||row.length!==2||!row.every(Number.isFinite))throw Error('第 '+(i+1)+' 行需要两列有效数字')
+    const [x,y]=row
+    if(angular?(x<0||x>180):(x<1||x>1e6))throw Error(angular?'极角应在 0° 至 180° 之间':'波长应在 1 至 1000000 nm 之间')
+    if(y<0||y>1e100)throw Error('相对值应为非负数且不超过 10¹⁰⁰')
+    if(x<=last)throw Error('第一列必须严格递增，不能有重复值')
+    if(angular&&x-last<1e-5)throw Error('角度间隔过小，请合并相邻点')
+    positive||=y>0
+    last=x
+  }
+  if(!positive)throw Error('相对值不能全部为零')
+  if(angular&&(pairs[0][0]!==0||pairs.at(-1)[0]!==180))throw Error('请提供完整的 0° 至 180° 数据，首行取 0，末行取 180')
+}
+function readXeCurve(text,kind,options){
+  if(kind==='angle'){
+    const mesh=readXeMesh(text,options)
+    if(mesh)return mesh
+  }
+  const rows=[]
+  for(const [i,line] of text.replace(/^\uFEFF/,'').split(/\r\n?|\n/).entries()){
+    const s=line.trim().replace(/−/g,'-')
+    if(!s||s.startsWith('#'))continue
+    const fields=s.split(/[,，;；\t]/.test(s)?/[,，;；\t]/:/\s+/).map(v=>v.trim())
+    if(!rows.length&&fields.length===2&&/^(angle|theta|θ|极角|角度|波长|lambda|λ|wavelength)/i.test(fields[0]))continue
+    if(fields.length!==2||!fields.every(v=>number.test(v)))throw Error('第 '+(i+1)+' 行应为两列数字，使用逗号、空格或制表符分隔')
+    rows.push(fields.map(Number))
+  }
+  checkPairs(rows,kind)
+  return rows
+}
+function xeErrors(p){
+  const errors={}
+  for(const [k,[label,lo,hi]] of Object.entries(limits)){
+    if(k==='length'&&p.shape==='sphere')continue
+    if(p.shape==='composite'&&['diameter','length'].includes(k))continue
+    const n=p[k]
+    if(n===null&&['flux','electrical'].includes(k))continue
+    if(!Number.isFinite(n)||n<lo||n>hi)errors[k]=(p.shape==='composite'?label.replace('中心','阴极'):label)+'应在 '+lo+' 至 '+hi+' 之间'
+  }
+  if(!Number.isInteger(p.count))errors.count='光线数量应为 1 至 500000 的整数'
+  if(p.flux!=null&&p.electrical!=null&&p.flux>p.electrical)errors.flux='辐射功率不能超过额定电功率'
+  if(p.shape==='composite'){
+    const err=arcErrors(p.arc)
+    Object.assign(errors,err)
+    if(!Object.keys(err).length&&p.count<arcParts(p.arc).filter(q=>q.fraction>0).length)errors.count='每个有功率的子光源至少需要一条光线'
+  }
+  if(!['sphere','ellipsoid','cylinder','composite'].includes(p.shape))errors.shape='发光区形状无效'
+  if(!['+X','-X','+Y','-Y','+Z','-Z'].includes(p.axis))errors.axis='灯轴方向无效'
+  for(const key of ['angle','spectrum'])if(p[key]!==null){
+    try{
+      if(key==='angle'&&isXeMesh(p.angle))checkXeMesh(p.angle)
+      else checkPairs(p[key],key)
+    }catch(e){errors[key]=e.message}
+  }
+  return errors
+}
+function assertXe(p){
+  const error=Object.values(xeErrors(p))[0]
+  if(error)throw Error(error)
+}
+const xeLength=p=>p.shape==='composite'?p.arc.outerH:p.shape==='sphere'?p.diameter:p.length
+const xeVolume=p=>p.shape==='composite'?null:Math.PI*(p.diameter/2)**2*xeLength(p)*(p.shape==='cylinder'?1:2/3)
+function xeArcModel(p){
+  const point=t=>orient(0,0,t,p.axis).map((v,k)=>v+[p.x,p.y,p.z][k])
+  return {spatial:'nested_emitting_surfaces',reference:'cathode',cathode_mm:point(0),anode_mm:point(p.arc.gap),
+    cathodeToAnode:p.axis,polarZero:xePolarAxis(p),axialLength_mm:xeLength(p),
+    method:'Uniform-area normal quantiles coupled to global angular CDF. Outward antipodal correction if needed. Closed cylinders.',
+    sources:arcPlan(p).map(q=>({...q,center_mm:point(q.centerOffset_mm),power_W:(p.flux??1)*q.fraction}))}
+}
+function xeJSON(p){
+  assertXe(p)
+  const inputs={...p,length:xeLength(p)}
+  if(p.shape==='composite'){delete inputs.diameter;delete inputs.length}
+  else delete inputs.arc
+  return JSON.stringify({schema:'LensGrid/Xenon/1',inputs,model:{
+    units:{position:'mm',size:'mm',angle:'deg',wavelength:'nm',flux:'W',electrical:'W'},
+    ...(p.shape==='composite'?xeArcModel(p):{axialLength_mm:xeLength(p),volume_mm3:xeVolume(p),spatial:'uniform_volume'}),
+    radiantFlux_W:p.flux??1,normalized:p.flux===null,angular:!p.angle?'isotropic':isXeMesh(p.angle)&&p.angle.mode==='bins'?'spheremesh_intensity_constant_per_bin':'axisymmetric_intensity_linear_in_cos_theta',
+    spectrum:p.spectrum?'relative_density_per_nm_linear':'monochromatic',seed:20261213,
+    note:'Emission model only. No propagation, measurement or optical ray tracing.'
+  }},null,2)
+}
+function readXeJSON(text){
+  const data=JSON.parse(text)
+  if(data?.schema!=='LensGrid/Xenon/1'||!data.inputs)throw Error('请导入氙灯模型 JSON 文件')
+  const p=Object.fromEntries(Object.keys(xeDefaults).map(k=>[k,data.inputs[k]]))
+  if(p.shape==='composite'){
+    p.length=xeDefaults.length;p.diameter=xeDefaults.diameter
+    p.arc=Object.fromEntries(Object.keys(arcDefaults).map(k=>[k,data.inputs.arc?.[k]]))
+  }
+  if(p.shape==='sphere')p.length=p.diameter
+  assertXe(p)
+  return p
+}
+// Piecewise linear probability density. For an axisymmetric intensity, dΩ=2π d(-cos θ).
+// The same inverse CDF works for wavelength density and for intensity per steradian.
+function sampler(points,angular){
+  const max=points.reduce((m,r)=>Math.max(m,r[1]),0)
+  const xs=points.map(([x])=>angular?-Math.cos(x*radians):x)
+  const ys=points.map(([,y])=>y/max)
+  const bins=[]
+  let total=0
+  for(let i=1;i<xs.length;i++){
+    const a=ys[i-1],b=ys[i],dx=xs[i]-xs[i-1],area=(a+b)*dx/2
+    if(area>0){bins.push({start:total,end:total+area,area,a,b,x:xs[i-1],dx});total+=area}
+  }
+  if(!(total>0))throw Error('分布积分过小，请核对数据')
+  return u=>{
+    const s=u*total
+    let lo=0,hi=bins.length-1
+    while(lo<hi){const mid=(lo+hi)>>1;if(s<bins[mid].end)hi=mid;else lo=mid+1}
+    const {start,area,a,b,x,dx}=bins[lo],t=Math.min(1,Math.max(0,(s-start)/area))
+    const f=t>0?t*(a+b)/(a+Math.sqrt((1-t)*a*a+t*b*b)):0
+    return x+dx*f
+  }
+}
+function rng(){
+  let state=20261213
+  return ()=>{
+    state=(state+0x6D2B79F5)|0
+    let v=Math.imul(state^(state>>>15),1|state)
+    v^=v+Math.imul(v^(v>>>7),61|v)
+    return ((v^(v>>>14))>>>0)/4294967296
+  }
+}
+function orient(x,y,z,axis){
+  const sign=axis[0]==='+'?1:-1
+  if(axis[1]==='X')return [sign*z,y,-sign*x]
+  if(axis[1]==='Y')return [x,sign*z,-sign*y]
+  return [sign*x,y,sign*z]
+}
+function xeSampler(p){
+  assertXe(p)
+  const rand=rng(),R=p.diameter/2,H=xeLength(p)/2,turn=2*Math.PI
+  const polar=p.angle?sampler(xeAnglePoints(p.angle),true):u=>2*u-1
+  const lambda=p.spectrum?sampler(p.spectrum,false):()=>p.wavelength
+  if(p.shape==='composite'){
+    const pick=arcPicker(p)
+    return ()=>{
+      // 0 degrees points towards the cathode, opposite to the construction axis.
+      const part=pick(),u=rand(),az=turn*rand(),mu=Math.max(-1,Math.min(1,polar(u)))
+      const s=Math.sqrt(1-mu*mu),direction=orient(s*Math.cos(az),s*Math.sin(az),mu,p.axis)
+      const local=arcStart(part,u,az,mu,rand)
+      const [x,y,z]=orient(...local,p.axis)
+      return {local,pos:[x+p.x,y+p.y,z+p.z],direction,source:part.id,weight:part.weight,nm:lambda(rand())}
+    }
+  }
+  return ()=>{
+    const u=2*rand()-1,phi=turn*rand(),r=rand()
+    const cylinder=p.shape==='cylinder',radius=cylinder?Math.sqrt(r):Math.cbrt(r)
+    const radial=R*radius*(cylinder?1:Math.sqrt(1-u*u))
+    const local=[radial*Math.cos(phi),radial*Math.sin(phi),H*u*(cylinder?1:radius)]
+    const [x,y,z]=orient(...local,p.axis)
+    const az=turn*rand(),mu=Math.min(1,Math.max(-1,-polar(rand()))),s=Math.sqrt(1-mu*mu)
+    const direction=orient(s*Math.cos(az),s*Math.sin(az),mu,p.axis)
+    return {local,pos:[x+p.x,y+p.y,z+p.z],direction,weight:1/p.count,nm:lambda(rand())}
+  }
+}
+// LightTools ASCII RDF 2.0, Sentaurus Device User Guide H-2013.03, example n99_000000_des_lighttools.txt.
+// Use micrometers exactly as in the specification example. Ray weights are fractions of total power.
+function xeHeader(p){
+  return ['# LensGrid Xenon - synthetic emission only',
+    ...(p.shape==='composite'?['# Nested surfaces. Cathode (mm) '+[p.x,p.y,p.z].join(' ')+' to anode '+p.axis+' polar zero '+xePolarAxis(p),
+      ...arcPlan(p).map(q=>'# '+q.id+' R_mm '+q.radius_mm+' '+(q.height_mm?'H_mm '+q.height_mm:'center_offset_mm '+q.centerOffset_mm)+' fraction '+q.fraction+' rays '+q.count)]:[]),
+    ...(isXeVL(p.angle)?['# V-L polar bin centers, azimuth column '+p.angle.vlAzimuth+' deg, assumed axisymmetric']:[]),
+    ...(isXeMesh(p.angle)?['# SPHEREMESH 1 x '+p.angle.values.length+' '+p.angle.lo+'..'+p.angle.hi+' deg '+p.angle.order+' '+p.angle.mode+' axis '+xePolarAxis(p)]:[]),
+    p.flux===null?'# NORMALIZED 1 W - not measured lamp output':'# User supplied radiant flux (W)',
+    'LT_RDF_VERSION: 2.0','DATANAME: LensGridXenon','LT_DATATYPE: radiant_power',
+    'LT_RADIANT_FLUX: '+(p.flux??1).toExponential(12),'LT_FAR_FIELD_DATA: NO','LT_COLOR_INFO: wavelength',
+    'LT_LENGTH_UNITS: micrometers','LT_DATA_ORIGIN: 0 0 0','LT_STARTOFDATA'].join('\r\n')+'\r\n'
+}
+function* xeFile(p,csv=false){
+  const next=xeSampler(p)
+  yield csv?'x_mm,y_mm,z_mm,l,m,n,power_fraction,wavelength_nm,power_W,normalized'+(p.shape==='composite'?',source':'')+'\r\n':xeHeader(p)
+  let lines=[]
+  for(let i=0;i<p.count;i++){
+    const r=next()
+    const data=[...r.pos.map(v=>csv?v:v*1000),...r.direction,r.weight,r.nm].map(v=>v.toExponential(12))
+    if(csv)data.push(((p.flux??1)*r.weight).toExponential(12),p.flux===null?'1':'0')
+    if(csv&&r.source)data.push(r.source)
+    lines.push(data.join(csv?',':' ')+'\r\n')
+    if(lines.length===2048){yield lines.join('');lines=[]}
+  }
+  if(lines.length)yield lines.join('')
+  if(!csv)yield 'LT_ENDOFDATA\r\n'
+}
+
+return {xeDefaults,xeComposite,xePolarAxis,readXeCurve,xeErrors,xeLength,xeVolume,xeArcModel,xeJSON,readXeJSON,xeSampler,xeHeader,xeFile}
+})();
+const {xeVolumeSVG,xePolarSVG,xeSpectrumSVG}=(()=>{
+
+
+
+const blue='#2563eb',ink='#465e80'
+const label=(x,y,value,anchor='middle',color=ink)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+color+'" font-size="13">'+value+'</text>'
+const line=(x,y,a,b,color='#b6c7dd',dash='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+color+'" stroke-dasharray="'+dash+'"/>'
+const ellipse=(x,y,a,b,attr)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" '+attr+'/>'
+const fmt=x=>+x.toPrecision(5)
+function arcSVG(p,w,h,samples){
+  const a=p.arc,parts=arcParts(a),dual=w>=650&&h>=226
+  const split=dual?w*.675:w,ex=(w+split)/2,short=h<266
+  const cy=(h-22)/2,scale=Math.max(.01,Math.min((split-108)/a.outerH,Math.max(22,h-(short?107:158))/(2*a.outerR),dual?(w-split-56)/(2*a.outerR):Infinity))
+  const L=scale*a.outerH,R=scale*a.outerR,left=(split-L)/2,right=left+L,sx=left+scale*arcOffset(a)
+  const color=arcColors
+  let out='<defs>'
+  for(const [id,c] of Object.entries(color)){
+    out+='<linearGradient id="arc-'+id+'" x2="0" y2="1"><stop stop-color="'+c+'" stop-opacity=".26"/><stop offset=".5" stop-color="#fff" stop-opacity=".65"/><stop offset="1" stop-color="'+c+'" stop-opacity=".26"/></linearGradient>'
+  }
+  out+='<radialGradient id="arc-hot" cx="40%" cy="38%" r="65%"><stop stop-color="#fffbdc"/><stop offset="1" stop-color="#ffb746"/></radialGradient></defs>'
+  if(dual){
+    out+=line(split,18,split,h-54,'#c6d6eb','3 4')+label(ex,short?18:26,'端视图')
+    out+=label(ex,h-48,'Ø '+fmt(a.outerR*2)+' mm')
+  }
+  if(!short)out+=label(split/2,26,'轴向视图 · 阴极 → 阳极  '+p.axis)
+  for(const part of [...parts].reverse()){
+    const r=part.radius_mm*scale,c=color[part.id]
+    const attr='fill="url(#arc-'+(part.id==='spot'?'hot':part.id)+')" stroke="'+c+'" stroke-width="1.6"'
+    if(part.height_mm)out+='<rect x="'+left+'" y="'+(cy-r)+'" width="'+part.height_mm*scale+'" height="'+2*r+'" '+attr+'/>'
+    else out+=ellipse(sx,cy,r,r,attr)
+    if(dual)out+=ellipse(ex,cy,r,r,attr)
+  }
+  out+=line(left-20,cy,right+25,cy,'#6985ac','7 5')
+  out+='<path d="M'+(right+26)+' '+cy+'l-7 -4v8Z" fill="#6985ac"/>'
+  out+=label(left-9,cy-9,'阴极','end')+label(right+8,cy-9,p.axis,'start')
+  if(dual)out+=line(ex-R-16,cy,ex+R+16,cy,'#6985ac','7 5')+line(ex,cy-R-10,ex,cy+R+10,'#6985ac','7 5')
+  if(samples){
+    const next=xeSampler(p),dots={spot:'',core:'',outer:''}
+    for(let i=0;i<Math.min(480,p.count);i++){
+      const {local:[x,y,z],source}=next()
+      const dot=(x,y)=>'M'+x.toFixed(2)+' '+y.toFixed(2)+'h.01'
+      dots[source]+=dot(left+z*scale,cy-y*scale)
+      if(dual)dots[source]+=dot(ex+x*scale,cy-y*scale)
+    }
+    for(const [id,path] of Object.entries(dots))if(path)out+='<path d="'+path+'" fill="none" stroke="'+color[id]+'" stroke-linecap="round" stroke-opacity=".54" stroke-width="'+(short?1.8:2.6)+'"/>'
+  }
+  out+=ellipse(left,cy,3,3,'fill="#1e3654"')+ellipse(sx,cy,2,2,'fill="#a75200"')
+  const dimension=(id,y,d,dy)=>{
+    const end=left+d*scale,c=color[id]
+    return line(left,y,end,y,c)+line(left,y-4,left,y+4,c)+line(end,y-4,end,y+4,c)+
+      label(Math.max(71,(left+end)/2),y+dy,(id==='core'?'小圆柱 ':'大圆柱 ')+fmt(d)+' mm','middle',c)
+  }
+  out+=dimension('outer',cy-R-(short?9:16),a.outerH,-7)
+  out+=dimension('core',cy+R+(short?9:16),a.coreH,17)
+  const step=Math.min(178,(w-8)/3)
+  for(const [i,q] of parts.entries()){
+    const x=w/2+step*(i-1),c=color[q.id],perc=+(100*q.fraction).toFixed(w<460?1:2)+'%'
+    const title=arcLabels[q.id]+' '+perc
+    out+=label(x,h-13,title,'middle',c)
+    if(step>128)out+=ellipse(x-title.length*4.7-11,h-17,4,4,'fill="'+c+'"')
+  }
+  return out
+}
+function xeVolumeSVG(p,w,h,samples){
+  if(p.shape==='composite')return arcSVG(p,w,h,samples)
+  const L=xeLength(p),D=p.diameter,narrow=w<520,tiny=h<230
+  const dual=!narrow&&h>=205
+  const split=dual?w*.66:w,cx=split/2+9,cy=h/2+(tiny?0:4),ex=(w+split)/2
+  const scale=Math.max(.001,Math.min((split-110)/L,Math.max(24,h-(tiny?83:145))/D,dual?(w-split-50)/D:Infinity))
+  const a=scale*L/2,b=scale*D/2,left=cx-a,right=cx+a,top=cy-b,bottom=cy+b
+  const cylinder=p.shape==='cylinder'
+  let out='<defs><radialGradient id="plasma" cx="50%" cy="50%" r="53%"><stop stop-color="#ffffff"/><stop offset=".23" stop-color="#ebfdff"/><stop offset=".55" stop-color="#b8e7ff"/><stop offset=".8" stop-color="#87c3ff"/><stop offset=".94" stop-color="#689ffa"/><stop offset="1" stop-color="#c3e2ff"/></radialGradient>'+
+    '<linearGradient id="column" x2="0" y2="1"><stop stop-color="#609efa"/><stop offset=".22" stop-color="#b6e4ff"/><stop offset=".5" stop-color="#f3feff"/><stop offset=".78" stop-color="#b6e4ff"/><stop offset="1" stop-color="#609efa"/></linearGradient></defs>'
+  if(dual)out+=line(split,25,split,h-25,'#ccdae9','3 4')+label(ex,25,'端视图')+label(ex,h-15,'Ø '+fmt(D)+' mm')
+  if(!tiny)out+=label(cx,25,'轴向视图 · 灯轴 '+p.axis)
+  const fill='fill="url(#plasma)" stroke="#397dea" stroke-width="1.5"'
+  out+=cylinder?'<rect x="'+left+'" y="'+top+'" width="'+2*a+'" height="'+2*b+'" fill="url(#column)" stroke="#397dea" stroke-width="1.5"/>':ellipse(cx,cy,a,b,fill)
+  if(dual)out+=ellipse(ex,cy,b,b,fill)
+  out+=line(12,cy,split-12,cy,'#789ac4','7 5')+line(cx,Math.max(27,top-18),cx,bottom+14,'#789ac4','7 5')
+  if(dual)out+=line(split+12,cy,w-12,cy,'#789ac4','7 5')+line(ex,top-14,ex,bottom+14,'#789ac4','7 5')
+  if(samples){
+    const next=xeSampler(p),count=Math.min(420,p.count)
+    let dots=''
+    for(let i=0;i<count;i++){
+      const {local:[x,y,z]}=next()
+      dots+='M'+(cx+z*scale).toFixed(2)+' '+(cy-y*scale).toFixed(2)+'h.01'
+      if(dual)dots+='M'+(ex+x*scale).toFixed(2)+' '+(cy-y*scale).toFixed(2)+'h.01'
+    }
+    out+='<path d="'+dots+'" fill="none" stroke="#145dc9" stroke-linecap="round" stroke-opacity=".48" stroke-width="'+(h<320?1.8:2.4)+'"/>'
+  }
+  const y=top-(tiny?12:21),x=left-20
+  out+=line(left,top-3,left,y-5)+line(right,top-3,right,y-5)+line(left,y,right,y,ink)
+  out+=line(left-3,top,x-5,top)+line(left-3,bottom,x-5,bottom)+line(x,top,x,bottom,ink)
+  out+=label(cx,y-8,'L = '+fmt(L)+' mm')
+  out+='<g transform="translate('+(x-9)+' '+cy+') rotate(-90)">'+label(0,0,'D = '+fmt(D)+' mm')+'</g>'
+  out+=label(cx,h-15,samples?'起点采样 · 前 '+Math.min(420,p.count)+' 条':'均匀体发光区','middle',blue)
+  return out
+}
+function xePolarSVG(p,w,h){
+  // Keep the cathode at the left, just as in the composite side view.
+  const sign=p.shape==='composite'?-1:1
+  const cx=w/2,cy=h/2,r=Math.max(10,Math.min(w/2-62,h/2-32))
+  const rows=xeAnglePoints(p.angle)||[[0,1],[180,1]],peak=Math.max(...rows.map(a=>a[1]))
+  let out=''
+  for(let i=1;i<=4;i++)out+=ellipse(cx,cy,r*i/4,r*i/4,'fill="none" stroke="#bccfe6"')
+  for(let t=0;t<360;t+=30){
+    const angle=t*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle)
+    out+=line(cx,cy,cx+r*c,cy+r*s,'#bbcfe7','4 4')
+    if(h>270||t%90===0)out+=label(cx+sign*(r+23)*c,cy+(r+19)*s+4,Math.min(t,360-t)+'°')
+  }
+  const pts=[]
+  for(let j=1;j<rows.length;j++){
+    const [a,i]=rows[j-1],[b,k]=rows[j],n=Math.ceil((b-a)*2)
+    if(n===0){const t=a*Math.PI/180;pts.push([r*(i/peak)*Math.cos(t),r*(i/peak)*Math.sin(t)]);continue}
+    const c0=Math.cos(a*Math.PI/180),c1=Math.cos(b*Math.PI/180)
+    for(let m=0;m<n;m++){
+      const theta=(a+(b-a)*m/n)*Math.PI/180,c=Math.cos(theta)
+      const f=(c0-c)/(c0-c1),rad=r*(i/peak*(1-f)+k/peak*f)
+      pts.push([rad*c,rad*Math.sin(theta)])
+    }
+  }
+  pts.push([-r*rows.at(-1)[1]/peak,0])
+  const path=pts.concat(pts.slice().reverse().map(([x,y])=>[x,-y])).map(([x,y])=>(cx+sign*x).toFixed(3)+' '+(cy-y).toFixed(3)).join('L')
+  out+='<path d="M'+path+'Z" stroke="#2563eb" stroke-width="2.4" fill="#428bff" fill-opacity=".17"/>'
+  return out+label(15,21,'I / Iₘₐₓ','start',blue)+label(w-15,h-12,'0° = '+(p.shape==='composite'?'阴极 ':'')+xePolarAxis(p),'end')
+}
+function xeSpectrumSVG(p,w,h){
+  const rows=p.spectrum||[[p.wavelength,1]],peak=Math.max(...rows.map(a=>a[1]))
+  const left=47,right=w-24,top=45,base=h-45
+  const lo=p.spectrum?rows[0][0]:p.wavelength*.75,hi=p.spectrum?rows.at(-1)[0]:p.wavelength*1.25
+  const x=v=>left+(right-left)*(v-lo)/(hi-lo),y=v=>base-(base-top)*(v/peak)
+  let out=label(left,21,p.spectrum?'相对光谱功率密度':'单色输入 · 单位权重','start')
+  for(let i=0;i<=4;i++){
+    const yy=base-(base-top)*i/4
+    out+=line(left,yy,right,yy,'#cad9eb','4 4')+label(left-9,yy+4,i/4,'end')
+  }
+  const n=w<530?2:4
+  for(let j=0;j<=n;j++){
+    const v=lo+(hi-lo)*j/n
+    out+=label(x(v),base+19,fmt(v),j===n?'end':j?'middle':'start')
+  }
+  out+=line(left,base,right,base,ink)+line(left,top,left,base,ink)+label((left+right)/2,h-6,'波长 λ (nm)')
+  if(!p.spectrum)return out+'<path stroke="'+blue+'" stroke-width="3" d="M'+x(p.wavelength)+' '+base+'V'+top+'"/>'+ellipse(x(p.wavelength),top,4,4,'fill="'+blue+'"')+label(x(p.wavelength),top-9,fmt(p.wavelength)+' nm','middle',blue)
+  const path='M'+rows.map(([v,i])=>x(v).toFixed(2)+' '+y(i).toFixed(2)).join('L')
+  return out+'<path d="'+path+'V'+base+'H'+left+'Z" fill="#428bff" opacity=".14"/><path d="'+path+'" stroke="'+blue+'" stroke-width="2" fill="none"/>'
+}
+
+return {xeVolumeSVG,xePolarSVG,xeSpectrumSVG}
+})();
+const {initXenon}=(()=>{
+
+
+
+
+
+
+function initXenon({modal,toast,storage}){
+  const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
+  const press=(el,value)=>el.setAttribute('aria-pressed',String(value))
+  const shapes={composite:'双柱一球',sphere:'球体',ellipsoid:'椭球',cylinder:'圆柱'}
+  const fmt=v=>String(+v.toPrecision(6))
+  let p={...xeComposite},tab='volume',samples=true,invalid=false,busy=false
+  try{
+    const saved=localStorage.getItem(storage)
+    if(saved){
+      p=readXeJSON(saved)
+      // Migrate only the untouched, automatically saved example from the previous release.
+      if(p.angle===null&&!localStorage.getItem(storage+'.mesh')&&Object.keys(xeDefaults).every(k=>k==='angle'||p[k]===xeDefaults[k]))p.angle=xeSampleMesh
+    }
+    localStorage.setItem(storage+'.mesh','1')
+  }catch{}
+  let lastArc=p.arc||arcDefaults
+  // Keep the inactive geometry in this browser, separate from exported models.
+  try{
+    if(p.shape==='composite'){
+      const other=JSON.parse(localStorage.getItem(storage+'.singleSize'))
+      if(other&&[other.diameter,other.length].every(v=>Number.isFinite(v)&&v>=.001&&v<=1000)){
+        p.diameter=other.diameter;p.length=other.length
+      }
+    }else{
+      const other=JSON.parse(localStorage.getItem(storage+'.arc'))
+      if(!Object.keys(arcErrors(other)).length)lastArc=other
+    }
+  }catch{}
+  function changeShape(shape){
+    if(shape==='composite'){
+      p.arc=lastArc
+      if(!Number.isFinite(p.diameter))p.diameter=xeDefaults.diameter
+      if(!Number.isFinite(p.length))p.length=xeDefaults.length
+    }else{
+      delete p.arc
+      if(location.hash==='#xenon-composite')try{history.replaceState(null,'','#xenon')}catch{}
+    }
+    p.shape=shape
+    tab='volume'
+    sync()
+  }
+  function sync(){
+    for(const el of all('[data-xe]'))el.value=p[el.dataset.xe]??''
+    refresh()
+  }
+  function refresh(){
+    const errors=xeErrors(p)
+    invalid=Object.keys(errors).length>0
+    if(!invalid)try{
+      localStorage.setItem(storage,xeJSON(p))
+      localStorage.setItem(storage+'.arc',JSON.stringify(lastArc))
+      localStorage.setItem(storage+'.singleSize',JSON.stringify({diameter:p.diameter,length:p.length}))
+    }catch{}
+    const composite=p.shape==='composite'
+    $('xeSingleSize').hidden=composite
+    $('arcEdit').hidden=!composite
+    $('xeAxisLabel').textContent=composite?'阴极 → 阳极':'灯轴方向'
+    for(const el of all('.xeOrigin'))el.textContent=composite?'阴极':'中心'
+    if(composite){
+      const a=p.arc
+      $('arcRatio').textContent=[a.spotP,a.coreP,a.outerP].map(fmt).join(' ∶ ')
+      $('arcRatio').title=$('arcRatio').textContent
+    }
+    $('xeLength').readOnly=p.shape==='sphere'
+    if($('xeLength').readOnly)$('xeLength').value=Number.isFinite(p.diameter)?p.diameter:''
+    for(const el of all('[data-xe]'))el.setAttribute('aria-invalid',String(!!errors[el.dataset.xe]))
+    for(const b of all('[data-geometry]'))press(b,b.dataset.geometry===p.shape)
+    $('xeGenerate').disabled=invalid||busy
+    $('xeAngleText').textContent=isXeMesh(p.angle)?(isXeVL(p.angle)?'V-L':isXeSample(p.angle)?'样例':'切趾')+' · '+xeMeshInfo(p.angle).count:p.angle?'自定义 · '+p.angle.length+' 点':'各向同性'
+    $('xeWaveText').textContent=p.spectrum?'自定义 · '+p.spectrum.length+' 点':'单色 · '+p.wavelength+' nm'
+    $('xeError').hidden=!invalid
+    $('xeError').textContent=Object.values(errors).join('。')
+    const example=Object.keys(xeDefaults).every(key=>key==='angle'?isXeSample(p.angle):xeDefaults[key]===p[key])
+    $('xeKind').textContent=composite?(arcIsPaper(p.arc)?'论文参数 · 三个面光源':'自定义 · 三个面光源'):example?'示例 · 均匀体光源':'均匀体光源'
+    $('xeBadge').textContent=p.flux===null?'归一化模型':'等效模型'
+    $('xeNote').textContent=(p.flux===null?'1 W 为归一化值。':'辐射功率取输入值。')+'额定电功率不参与换算。仅生成发射光线，未进行光线追迹。'
+    const metric=v=>fmt(v).length>8?v.toExponential(2):fmt(v)
+    const watts=v=>v>=.001&&v<1000?String(+v.toFixed(5)):metric(v)
+    const parts=composite?arcParts(p.arc):[]
+    if(composite)$('xeNote').textContent=(p.flux===null?'按 1 W 归一化。':'辐射功率按输入值分配。')+'额定电功率不参与换算。表面发射方向为近似，未做光线追迹。'
+    const metrics=composite?[...parts.map(q=>[arcLabels[q.id],watts(q.fraction*(p.flux??1)),'W']),['总辐射功率',metric(p.flux??1),'W']]:[['发光体积',metric(xeVolume(p)),'mm³'],['总辐射功率',metric(p.flux??1),'W'],['光线数量',p.count.toLocaleString('en-US'),'条'],['单条功率',metric((p.flux??1)*1000/p.count),'mW']]
+    $('xeMetrics').innerHTML=metrics.map(([name,val,unit])=>'<div class="metric"><span>'+name+'</span><div class="'+(val.length>7?'longValue':'')+'">'+(invalid?'—':val)+'<small>'+unit+'</small></div></div>').join('')
+    if(composite)parts.forEach((q,i)=>{$('xeMetrics').children[i].firstElementChild.style.color=arcColors[q.id]})
+    draw()
+  }
+  function draw(){
+    if($('xePage').hidden)return
+    const svg=$('xeSvg'),table=$('xeTable')
+    for(const b of all('[data-plot]'))press(b,b.dataset.plot===tab)
+    $('xeSamples').hidden=tab!=='volume'
+    $('xeEditAngle').hidden=tab!=='angle'
+    press($('xeSamples'),samples)
+    table.hidden=invalid||tab!=='rays'
+    svg.toggleAttribute('hidden',invalid||tab==='rays')
+    if(invalid){$('xeStatus').textContent='请修正输入后生成光源';return}
+    const center=[p.x,p.y,p.z].map(fmt).join(', ')
+    const composite=p.shape==='composite'
+    const zero='0° '+(composite?'指向阴极 ':'沿 ')+xePolarAxis(p)
+    const [name,info]={
+      volume:composite?['双柱一球 · 三个面光源','阴极 ('+center+') mm · 球心偏移 '+fmt(arcOffset(p.arc))+' mm']:[shapes[p.shape]+' · 均匀体发光','中心 ('+center+') mm'],
+      angle:[$('xeAngleText').textContent,isXeMesh(p.angle)?'峰值 '+xeMeshInfo(p.angle).peak+' · '+zero:zero+' · 轴对称'],
+      spectrum:[$('xeWaveText').textContent,p.spectrum?'按光谱功率密度采样':'单波长近似'],
+      rays:['前 '+Math.min(100,p.count)+' 条 · 全局坐标','方向余弦 (l, m, n) · 起点 mm']
+    }[tab]
+    $('xeStatus').innerHTML='<span><i>'+icon(tab==='volume'?'lamp':tab==='rays'?'table':tab==='angle'?'polar':'pulse')+'</i><b>'+name+'</b></span><span>'+info+'</span>'
+    if(tab==='angle'&&isXeMesh(p.angle)){
+      const file=document.createElement('span')
+      file.className='meshName'
+      file.textContent=p.angle.name||'粘贴数据'
+      file.title=file.textContent
+      $('xeStatus').firstElementChild.append(file)
+    }
+    if(tab==='rays'){
+      const next=xeSampler(p)
+      let rows=''
+      for(let i=1;i<=Math.min(100,p.count);i++){
+        const r=next()
+        rows+='<tr><td>'+i+'</td>'+(composite?'<td style="color:'+arcColors[r.source]+'">'+arcLabels[r.source]+'</td>':'')+[...r.pos,...r.direction,r.nm].map(v=>'<td>'+v.toFixed(5)+'</td>').join('')+'</tr>'
+      }
+      table.innerHTML='<table><thead><tr><th>序号</th>'+(composite?'<th>子光源</th>':'')+'<th>X</th><th>Y</th><th>Z</th><th>l</th><th>m</th><th>n</th><th>λ (nm)</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      return
+    }
+    const w=svg.clientWidth,h=svg.clientHeight
+    if(!w||!h)return
+    svg.setAttribute('viewBox','0 0 '+w+' '+h)
+    svg.setAttribute('aria-label',name+'，'+info)
+    svg.innerHTML=tab==='volume'?xeVolumeSVG(p,w,h,samples):tab==='angle'?xePolarSVG(p,w,h):xeSpectrumSVG(p,w,h)
+  }
+  function preview(){
+    if(matchMedia('(width < 900px)').matches)$('xePreview').scrollIntoView({block:'start'})
+  }
+  $('xeReturn').onclick=preview
+  for(const b of all('[data-plot]'))b.onclick=()=>{tab=b.dataset.plot;draw()}
+  for(const b of all('[data-geometry]'))b.onclick=()=>changeShape(b.dataset.geometry)
+  for(const el of all('[data-xe]'))el.oninput=()=>{
+    const k=el.dataset.xe
+    p[k]=k==='axis'?el.value:el.value===''&&!el.validity.badInput&&['flux','electrical'].includes(k)?null:el.valueAsNumber
+    refresh()
+  }
+  const arcFields=all('[data-arc]')
+  function inspectArc(){
+    const a=Object.fromEntries(arcFields.map(el=>[el.dataset.arc,el.valueAsNumber]))
+    const err=arcErrors(a),ok=!Object.keys(err).length
+    for(const el of arcFields)el.setAttribute('aria-invalid',String(!!err[el.dataset.arc]))
+    $('arcOffset').textContent=Number.isFinite(a.gap)&&!err.gap?fmt(arcOffset(a))+' mm (0.07 L)':'—'
+    $('arcError').textContent=Object.values(err).join('。')
+    $('arcError').hidden=ok
+    $('arcApply').disabled=!ok
+    $('arcReadout').hidden=!ok
+    for(const id of Object.keys(arcLabels))$(id+'Share').textContent='—'
+    if(ok){
+      const parts=arcParts(a)
+      for(const q of parts)$(q.id+'Share').textContent=(100*q.fraction).toFixed(2)+'%'
+      $('arcReadout').textContent=(arcIsPaper(a)?'论文参考':'自定义')+' · 阴极斑与核心区合计 '+(100*(parts[0].fraction+parts[1].fraction)).toFixed(2)+'%　·　0° 沿 '+xePolarAxis(p)
+      return a
+    }
+  }
+  function fillArc(a){
+    for(const el of arcFields)el.value=a[el.dataset.arc]
+    inspectArc()
+  }
+  for(const el of arcFields)el.oninput=inspectArc
+  $('arcEdit').onclick=()=>{fillArc(p.arc);$('arcDialog').showModal();$('arcDialog').scrollTop=0}
+  $('arcReset').onclick=()=>fillArc(arcDefaults)
+  $('arcClose').onclick=$('arcCancel').onclick=()=>$('arcDialog').close()
+  $('arcApply').onclick=()=>{
+    const arc=inspectArc()
+    if(!arc)return
+    lastArc=p.arc=arc
+    $('arcDialog').close()
+    tab='volume';refresh();preview()
+  }
+  $('xeSamples').onclick=()=>{samples=!samples;draw()}
+  function full(on){
+    $('xePreview').classList.toggle('xeFull',on)
+    document.body.classList.toggle('xeFullscreen',on)
+    press($('xeExpand'),on)
+    $('xeExpand').innerHTML='<i>'+icon(on?'collapse':'expand')+'</i>'
+    $('xeExpand').setAttribute('aria-label',on?'退出光源全屏':'全屏光源预览')
+  }
+  $('xeExpand').onclick=()=>full(!$('xePreview').classList.contains('xeFull'))
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&$('xePreview').classList.contains('xeFull'))full(false)
+  })
+  new ResizeObserver(draw).observe($('xePreview').querySelector('.stage'))
+  let kind='angle',custom=false,sourceName='',pending=0,loading=false
+  const curveError=msg=>{
+    $('xeCurveError').hidden=!msg
+    $('xeCurveError').textContent=msg
+  }
+  function inspect(){
+    const active=kind==='angle'&&custom
+    const vl=active&&isXeVLText($('xeRows').value)
+    const mesh=active&&!vl&&/^\s*spheremesh\s*:/im.test($('xeRows').value)
+    $('xeMeshOptions').hidden=!mesh
+    $('xeReadout').hidden=true
+    $('xeFilename').textContent=sourceName||'粘贴数据'
+    $('xeFilename').title=sourceName
+    $('xeInputHint').textContent=vl?
+      '按单列轴对称配光处理。根据角度中心自动识别行序。每格内强度恒定，零值格不发光。':mesh?
+      ($('xeMode').value==='bins'?'每格内强度恒定，零值格不发光。':'相邻端点按 cos θ 线性插值。')+'极角范围外不发光。':
+      '两列按逗号、空格或制表符分隔。第一列严格递增，相对值非负。'
+    curveError('')
+    $('xeApply').disabled=loading
+    if(!custom||loading)return null
+    if(!$('xeRows').value.trim()){$('xeApply').disabled=true;return null}
+    try{
+      const result=readXeCurve($('xeRows').value,kind,{name:sourceName,order:$('xeOrder').value,mode:$('xeMode').value})
+      if(isXeMesh(result)){
+        const info=xeMeshInfo(result)
+        $('xeReadout').textContent=isXeVL(result)?
+          'V-L · '+info.count+' × '+info.step+' · '+info.order+' · '+info.range+'　峰值 '+info.high+(info.center?'，中心 '+info.center+'（'+info.peak+'）':'，多格并列'):
+          '轴对称 · '+info.range+' · '+info.count+' · 间隔 '+info.step+'　峰值 '+info.peak
+      }else{
+        $('xeReadout').textContent='已识别 '+result.length+' 个采样点 · '+result[0][0]+'–'+result.at(-1)[0]+(active?'°':' nm')
+      }
+      $('xeReadout').hidden=false
+      return result
+    }catch(err){
+      curveError(err.message)
+      $('xeApply').disabled=true
+      return null
+    }
+  }
+  function mode(on){
+    custom=on
+    const a=kind==='angle'
+    press($('xeSimple'),!on);press($('xeCustom'),on)
+    $('xeData').hidden=!on
+    $('xeMono').hidden=a||on
+    $('xeCurveHint').textContent=a?(on?
+      '支持 V-L 单列角度中心表、SPHEREMESH 和 0° 至 180° 两列数据。'+(p.shape==='composite'?'三个面光源共用此分布，0° 指向阴极 ':'0° 沿灯轴 ')+xePolarAxis(p)+'。':
+      '各方向单位立体角的功率相同。应用后将移除当前角度切趾。'):(on?
+      '输入每纳米的相对光谱功率密度。仅在给定波长范围内采样，辐射功率需对应这个波段。':
+      '以一个波长代表全部光线。初始 550 nm 仅用于试建模型，真实氙灯可导入光谱。')
+    inspect()
+  }
+  function setCurveData(text,name='',mesh=null){
+    pending++
+    loading=false
+    sourceName=name
+    $('xeRows').value=text
+    $('xeRows').scrollTop=0
+    $('xeOrder').value=mesh?.order||'descending'
+    $('xeMode').value=mesh?.mode||'bins'
+  }
+  function edit(key){
+    kind=key
+    const a=kind==='angle',value=p[key]
+    $('xeCurveTitle').textContent=a?'角度切趾':'光谱设置'
+    $('xeSimple').textContent=a?'各向同性':'单色近似'
+    $('xeCustom').textContent=a?'导入切趾文件':'自定义光谱'
+    $('xeFormat').textContent=a?'文件内容或两列数据':'波长 (nm)，相对功率密度'
+    $('xeUseSample').hidden=!a
+    $('xeUploadLabel').textContent=a?'选择切趾文件':'读取 CSV'
+    $('xeRows').placeholder=a?'粘贴含表头的 V-L 或 SPHEREMESH 文件，也可粘贴极角、强度两列数据':'粘贴两列数据，或读取本地 CSV'
+    if(isXeMesh(value))setCurveData(isXeSample(value)?xeSampleText:xeMeshText(value),value.name,value)
+    else setCurveData((value||[]).map(pair=>pair.join(', ')).join('\n'))
+    $('xeLambda').value=p.wavelength
+    mode(!!value)
+    $('xeCurve').showModal()
+    $('xeCurve').scrollTop=0
+  }
+  $('xeAngle').onclick=$('xeEditAngle').onclick=()=>edit('angle')
+  $('xeSpectrum').onclick=()=>edit('spectrum')
+  $('xeSimple').onclick=()=>mode(false)
+  $('xeCustom').onclick=()=>mode(true)
+  $('xeUseSample').onclick=()=>{setCurveData(xeSampleText,xeSampleMesh.name);inspect()}
+  $('xeClose').onclick=$('xeCancel').onclick=()=>$('xeCurve').close()
+  $('xeUpload').onclick=()=>$('xeInputCSV').click()
+  $('xeRows').oninput=()=>{pending++;loading=false;sourceName='';inspect()}
+  $('xeOrder').onchange=$('xeMode').onchange=inspect
+  $('xeInputCSV').onchange=e=>{
+    const file=e.target.files[0]
+    e.target.value=''
+    if(file)return loadCurve(file)
+  }
+  async function loadCurve(file){
+    const ticket=++pending
+    loading=true
+    $('xeApply').disabled=true
+    try{
+      if(file.size>2000000)throw Error('文件需小于 2 MB')
+      const text=await file.text()
+      if(ticket!==pending)return
+      if(!text.trim())throw Error('文件为空，请重新选择')
+      setCurveData(text,file.name)
+      inspect()
+    }catch(err){
+      if(ticket!==pending)return
+      setCurveData('',file.name)
+      inspect()
+      curveError(err.message)
+    }
+  }
+  $('xeApply').onclick=()=>{
+    const points=inspect()
+    if(loading||custom&&!points)return
+    if(!custom&&kind==='spectrum'){
+      const wavelength=$('xeLambda').valueAsNumber
+      const err=xeErrors({...p,wavelength}).wavelength
+      if(err){curveError(err);return}
+      p.wavelength=wavelength
+    }
+    p[kind]=points
+    tab=kind
+    $('xeCurve').close()
+    refresh();preview()
+    if(kind==='angle'&&custom)toast('已应用角度分布，导出将按此分布采样')
+  }
+  $('xeLoad').onclick=()=>$('xeFile').click()
+  $('xeFile').onchange=async e=>{
+    const f=e.target.files[0]
+    if(!f)return
+    e.target.value=''
+    if(/\.(txt|csv|apd|dat)$/i.test(f.name)){
+      edit('angle')
+      mode(true)
+      await loadCurve(f)
+      return
+    }
+    try{
+      if(f.size>5000000)throw Error('文件大于 5 MB')
+      const model=readXeJSON(await f.text())
+      modal('导入氙灯模型','<p>用文件中的'+shapes[model.shape]+'光源替换当前氙灯参数？积分器设计将保留。</p>','确认导入',()=>{
+        p=model;lastArc=p.arc||arcDefaults;changeShape(p.shape);toast('已导入氙灯模型')
+      })
+    }catch(e){toast(e instanceof SyntaxError?'JSON 格式错误':e.message)}
+  }
+  $('xeReset').onclick=()=>modal('重置氙灯参数','<p>恢复双柱一球论文参数、xenon(1).txt 切趾样例和单色近似，清除当前氙灯的自定义数据。积分器设计将保留。</p>','确认重置',()=>{
+    p={...xeComposite};lastArc=arcDefaults;tab='volume';samples=true;sync();toast('已恢复氙灯示例')
+  })
+  function save(parts,type,filename){
+    const link=document.createElement('a'),url=URL.createObjectURL(new Blob(parts,{type}))
+    link.href=url;link.download=filename;document.body.append(link);link.click();link.remove()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  async function generate(ext){
+    if(busy||invalid)return
+    const model={...p},name='LensGrid_Xenon_'+model.shape+'_'+(model.flux===null?'normalized_1W':model.flux+'W')
+    const button=$('xeGenerate')
+    busy=true;button.disabled=true
+    const html=button.innerHTML
+    try{
+      if(ext==='json')save([xeJSON(model)],'application/json',name+'.json')
+      else{
+        const parts=[]
+        for(const chunk of xeFile(model,ext==='csv')){
+          parts.push(new Blob([chunk]))
+          if(parts.length%8===0){
+            button.textContent='生成 '+Math.min(99,Math.floor((parts.length-1)*204800/model.count))+'%'
+            await new Promise(resolve=>setTimeout(resolve,0))
+          }
+        }
+        save(parts,ext==='csv'?'text/csv;charset=utf-8':'text/plain',name+'_'+model.count+'.'+ext)
+      }
+      toast(ext==='json'?'已生成氙灯模型 JSON':'已生成 '+model.count+' 条初始光线 · '+ext.toUpperCase())
+    }catch(err){toast('生成失败，请减少光线数量后重试')}
+    finally{busy=false;button.innerHTML=html;button.disabled=invalid}
+  }
+  $('xeGenerate').onclick=()=>{
+    if(invalid)return
+    const composite=p.shape==='composite'
+    const description=composite?'双柱一球 · 阴极 → 阳极 '+p.axis+' · 0° 沿 '+xePolarAxis(p):shapes[p.shape]+' · Ø '+fmt(p.diameter)+' × '+fmt(xeLength(p))+' mm · '+p.axis
+    modal('生成氙灯光源','<p>'+description+' · '+p.count.toLocaleString('en-US')+' 条光线</p>'+
+      '<p>角度分布 '+$('xeAngleText').textContent+'　光谱 '+$('xeWaveText').textContent+' · '+(p.flux===null?'归一化 1 W':p.flux+' W')+'</p>'+
+      (composite?'<div class="arcSummary"><b>子光源</b><b>中心坐标 (mm)</b><b>条数</b><b>功率 (W)</b>'+xeArcModel(p).sources.map(q=>'<span style="color:'+arcColors[q.id]+'">'+arcLabels[q.id]+'</span><span>('+q.center_mm.map(fmt).join(', ')+')</span><span>'+q.count+'</span><span>'+fmt(q.power_W)+'</span>').join('')+'</div>':'')+
+      '<div class="xeDownloads">'+
+      [['txt','lamp','LightTools 光线文件 (.txt)','ASCII RDF 2.0 · 起点单位 μm · 待 LT 9.0 实机验证'],['csv','sheet','光线明细 (.csv)','起点 mm、方向余弦、权重、波长与功率'],['json','code','氙灯模型 (.json)','保存全部参数和自定义曲线，可重新导入']].map(([ext,ic,title,desc])=>'<button data-format="'+ext+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span><i>'+icon('download')+'</i></button>').join('')+
+      '</div><p class="xeFine">TXT 包含起点、方向、功率权重和波长，不创建几何实体。请在 LightTools 中按光线数据源导入，勿作为宏运行。</p>','关闭')
+    if(isXeMesh(p.angle)){
+      const note=document.createElement('div'),info=xeMeshInfo(p.angle)
+      note.className='meshExport'
+      note.textContent=(p.angle.name||'粘贴数据')+' · '+info.order+' · 峰值 '+info.peak+'。生成的光线已包含切趾，导入时请勿重复施加。'
+      $('dialogContent').querySelector('.xeDownloads').before(note)
+    }
+    for(const b of all('[data-format]'))b.onclick=()=>{$('modal').close();generate(b.dataset.format)}
+  }
+  const help='<h3>双柱一球 · 三个同轴面光源</h3><p>参考朱新新等《弧光灯热流标定系统光源的仿真设计》第 2 节。X、Y、Z 为阴极点，灯轴指向阳极。两圆柱从阴极点起算，球心位于极间距的 7% 处。球、小圆柱、大圆柱的总功率比默认为 1 ∶ 11.5 ∶ 5。可在“尺寸与功率比”中修改。</p>'+
+    '<p>用球面和两个含端面的圆柱面采样。为保留切趾文件的全局角度分布，按极角累计概率匹配表面法线的轴向分量，侧面法线与光线同方位。遇到指向内部的光线，将起点移至对侧。此近似不保证逐条沿法线发射，偏向一侧的配光可能改变两侧起点密度。</p>'+
+    '<h3>单体模型</h3><p>选择球体、椭球或圆柱时，在体内均匀采样，X、Y、Z 指发光区中心。切换形状时坐标数值保留，请核对定位基准。</p>'+
+    '<h3>功率与光谱</h3><p>5000 W 只记录额定电功率。请填写选定波段的总辐射功率，留空则以 1 W 做归一化，不用于预测绝对照度。默认 550 nm 为单色示例。可按波长导入相对光谱功率密度，相邻值线性插值。</p>'+
+    '<h3>角度切趾</h3><p>从右上角“导入”选择 TXT，或点击“角度切趾”粘贴全文。V-L 单列角度中心表自动识别行序，假设各方位共用该列强度。请保留表头和零值行。单列 SPHEREMESH 需覆盖全周方位角，首行默认对应最大极角一侧。请按原始文件约定核对行序。双柱一球的 0° 指向阴极，180° 指向阳极，单体模型的 0° 沿选定的灯轴。方位角均匀。按文件本身的范围采样，不额外截取论文的 27° 至 122°。</p>'+
+    '<p>示例 xenon(1).txt 以 72 格覆盖 0° 至 180°。等宽分格时，按每格相对强度乘对应立体角分配功率。若数据包含两端点，请改为端点模式，按 cos θ 线性插值。两列角度与强度数据也采用这种插值。极坐标图按强度最大值归一化。</p>'+
+    '<h3>适用范围</h3><p>三个子光源共用角度与光谱设置，波长独立采样，固定随机种子可重复生成。未建模电极、石英泡壳、弧心亮度梯度或电弧漂移。采样点只表示光线起点，填色仅示意形状，未执行系统光线追迹。</p>'
+  const guide='<h3>导出与核对</h3><p>点击“生成光源”，下载 LightTools 光线文件。在新的空白模型中选择光线数据源，尝试导入 ASCII TXT。建议先用少量光线检查尺寸、中心位置、方向和总辐射功率。文件已含全局偏移，避免二次平移。</p>'+
+    '<h3>数据约定</h3><p>ASCII RDF 2.0 每行依次为起点 X、Y、Z（μm），方向余弦 l、m、n，功率占比和波长（nm）。CSV 用 mm 并附每条光线的功率。组合模型中 spot、core、outer 分别标记阴极斑、核心区和非核心区。JSON 用于恢复设计。TXT 在 LightTools 9.0 中的导入仍待实机验证。</p>'+
+    '<p><a target="_blank" rel="noopener noreferrer" href="https://picture.iczhiku.com/resource/eetop/WYktazdUiUOSQVMc.pdf#page=900">格式参考 · Sentaurus Device User Guide（联网）</a></p>'
+  $('xeGuide').onclick=()=>modal('LightTools 导入说明',guide)
+  $('xeInfo').onclick=()=>modal('氙灯参数说明',help)
+  $('xeHelp').onclick=()=>modal('氙灯建模使用说明',help+guide)
+  sync()
+  return {refresh,showComposite:()=>changeShape('composite'),showAngle:()=>{tab='angle';draw()},exitFull:()=>full(false)}
+}
+
+return {initXenon}
+})();
+
+
+
+const $=id=>document.getElementById(id)
+const all=s=>Array.from(document.querySelectorAll(s))
+const press=(el,b)=>el.setAttribute('aria-pressed',String(b))
+const storage='lensgrid.offline.1'
+let p={...defaults},res
+try{
+  const saved=localStorage.getItem(storage)
+  if(saved)p=readJSON(saved)
+}catch{}
+const view={tab:'array',zoom:1,x:0,y:0,selected:1,grid:true,dims:true,numbers:false}
+let toastTimer,drag
+function toast(msg){
+  $('toast').textContent=msg
+  $('toast').hidden=false
+  clearTimeout(toastTimer)
+  toastTimer=setTimeout(()=>$('toast').hidden=true,3000)
+}
+const str=(v,d=3)=>!Number.isFinite(v)?'—':v!==0&&Math.abs(v)<Math.pow(10,-d)?v.toExponential(3):v.toFixed(d)
+const fieldVal=(v,d)=>Number.isFinite(v)?(d?v.toFixed(d):String(+v.toPrecision(12))):''
+const numKeys=Object.keys(defaults).filter(k=>typeof defaults[k]==='number'&&!Object.hasOwn(placementDefaults,k))
+const compact=v=>Number.isFinite(v)?String(+v.toPrecision(12)):'—'
+const positionLabel=()=>[p.posX,p.posY,p.posZ].map(compact).join(', ')+' mm'
+function updatePositionText(){
+  $('positionText').textContent=positionLabel()
+  $('place').title='前顶点基准 (X, Y, Z) = '+positionLabel()
+  $('place').classList.toggle('placed',!!(p.posX||p.posY||p.posZ))
+  if($('macroPosition'))$('macroPosition').textContent=positionLabel()
+}
+const axesKeys=Object.keys(placementDefaults)
+function checkPlacement(){
+  const candidate={}
+  for(const key of axesKeys){
+    const raw=$(key).value.trim().replace('−','-')
+    candidate[key]=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)?Number(raw):NaN
+  }
+  const errors=positionErrors(candidate),msg=Object.values(errors).join('。')
+  for(const key of axesKeys)$(key).setAttribute('aria-invalid',String(!!errors[key]))
+  $('placeError').textContent=msg
+  $('placeError').hidden=!msg
+  $('placeApply').disabled=!!msg
+  const base=placement({...p,...candidate}),tValid=Number.isFinite(p.t)&&p.t>=.001&&p.t<=10000
+  $('frontValue').textContent=errors.posZ?'—':compact(base.front)+' mm'
+  $('thickValue').textContent=tValid?compact(p.t)+' mm':'—'
+  $('rearValue').textContent=errors.posZ||!tValid?'—':compact(base.rear)+' mm'
+  return msg?null:candidate
+}
+function editPosition(){
+  for(const key of axesKeys)$(key).value=p[key]
+  $('originHint').textContent='X、Y 定位阵列原点。'+(p.layout==='matrix'?'矩形阵列取网格中心，偶数行或列时原点可在单元之间。':'蜂窝阵列取 1 号单元中心，外圈未填满也保持不变。')+'单片导出时，母透镜前顶点就在输入的坐标上。'
+  checkPlacement()
+  $('placementDialog').showModal()
+}
+$('place').onclick=editPosition
+$('positionForm').oninput=checkPlacement
+$('positionForm').onsubmit=e=>{
+  e.preventDefault()
+  const next=checkPlacement()
+  if(!next)return
+  Object.assign(p,next)
+  $('placementDialog').close()
+  update()
+  if(!$('modal').open)toast('已应用前顶点位置')
+}
+$('placeCancel').onclick=$('placeClose').onclick=()=>$('placementDialog').close()
+$('placeReset').onclick=()=>{
+  for(const key of axesKeys)$(key).value='0'
+  checkPlacement()
+}
+
+const places={width:2,height:2,gap:2,t:2,n:4,r1:2,r2:2}
+const fmt=(k,v)=>places[k]&&Number.isFinite(v)&&+v.toFixed(places[k])===v?fieldVal(v,places[k]):fieldVal(v)
+all('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
+function syncInputs(){
+  for(const k of numKeys)$(k).value=fmt(k,p[k])
+  $('layout').value=p.layout
+  $('flat1').checked=p.flat1
+  $('flat2').checked=p.flat2
+}
+function update(discrete=false){
+  if(discrete)syncInputs()
+  res=solve(p)
+  updatePositionText()
+  const {geo:g,lens:l,errors:e}=res
+  if(l){
+    if(l.r1!=null&&p.mode!=='radius'&&!p.flat1)p.r1=l.r1
+    if(l.r2!=null&&p.mode!=='radius'&&p.flat1)p.r2=l.r2
+    if(p.mode!=='focus')p.focus=l.f
+    if(p.mode!=='aperture')p.fNumber=l.fNumber
+    try{localStorage.setItem(storage,JSON.stringify({schema:'LensGrid/1',inputs:canonical(p,res)}))}catch{}
+  }
+  all('[data-shape]').forEach(b=>press(b,b.dataset.shape===p.shape))
+  all('[data-mode]').forEach(b=>press(b,b.dataset.mode===p.mode))
+  $('widthLabel').textContent={hex:'对边距 D',circle:'直径 D',rect:'宽度 W'}[p.shape]
+  $('heightWrap').hidden=p.shape!=='rect'
+  $('colWrap').hidden=p.layout!=='matrix'
+  $('less').disabled=p.count<=1
+  $('more').disabled=p.count>=2500
+  const angle=Number.isFinite(p.rotation)?p.rotation:0
+  $('rotate').value=angle>180?angle-360:angle< -180?angle+360:angle
+  $('rotate').style.setProperty('--degree',(+($('rotate').value)+180)/3.6+'%')
+  $('targetRow').hidden=p.mode==='radius'
+  $('focusWrap').hidden=p.mode!=='focus'
+  $('apertureWrap').hidden=p.mode!=='aperture'
+  $('method').textContent=(p.flat1?'自动反算 R₂':'固定 R₂，反算 R₁')+(p.mode==='aperture'&&g?'，D = '+fieldVal(g.D)+' mm':'')
+  for(const i of [1,2]){
+    const input=$('r'+i)
+    input.disabled=p['flat'+i]
+    input.readOnly=!input.disabled&&p.mode!=='radius'&&(p.flat1?i===2:i===1)
+    if(input.disabled)input.value='∞'
+    if(input.readOnly)input.value=l?fieldVal(l['r'+i]):'—'
+  }
+  for(const k of numKeys)$(k).setAttribute('aria-invalid',String(!!e[k]))
+  const arrayKeys=['shape','layout','count','columns','width','height','rotation','gap']
+  for(const group of ['array','lens']){
+    const messages=Object.entries(e).filter(([k])=>arrayKeys.includes(k)===(group==='array')).map(([,msg])=>msg)
+    $(group+'Errors').textContent=messages.join('。')
+    $(group+'Errors').hidden=!messages.length
+  }
+  $('valid').hidden=!l
+  fitInputs()
+  $('export').disabled=!l
+  if(!l)menu(false)
+  if(g&&view.selected>g.cells.length)view.selected=1
+  metrics()
+  refresh()
+}
+function metrics(){
+  const {lens:l}=res
+  $('mobileInfo').textContent=l?'焦距 '+str(l.f)+' mm　 1 : '+str(l.fNumber,2):'请检查输入参数'
+  const data=[['有效焦距 EFL',str(l?.f),'mm'],['后焦距 BFL',str(l?.bfl),'mm'],['相对孔径 D/f′',l?'1 : '+str(l.fNumber,2):'—',''],['边缘厚度',str(l?.edge),'mm']]
+  $('metrics').innerHTML=data.map(([name,value,unit])=>`<div class="metric"><span>${name}</span><div class="${value.length>8?'longValue':''}">${value}${unit?'<small>'+unit+'</small>':''}</div></div>`).join('')
+}
+function status(){
+  const {geo:g,lens:l}=res
+  let text=''
+  if(g&&view.tab!=='section'){
+    const c=worldPoint(res.base,g.cells[view.selected-1])
+    text=`<span><i>${icon('layers')}</i><b>${g.cells.length} 个单元</b><b class="separator mobileHide"></b><span class="mobileHide">${str(g.spanX,2)} × ${str(g.spanY,2)} mm</span></span>
+      <span><i class="selected"></i><b>${String(c.id).padStart(2,'0')} 号</b><b class="separator"></b><span class="coords">X ${str(c.x,2)}　Y ${str(c.y,2)}　Z ${compact(c.z)} mm</span></span>`
+  }else if(l){
+    text=`<span>R₁ ${l.r1==null?'∞':str(l.r1)}　R₂ ${l.r2==null?'∞':str(l.r2)} mm</span><span>n = ${fieldVal(p.n)}<span class="mobileHide">　光沿 +Z 传播</span></span>`
+  }else text='<span>修正参数后将自动更新</span>'
+  $('status').innerHTML=text
+}
+function plot(){
+  const {geo:g,lens:l}=res,W=$('drawing').clientWidth,H=$('drawing').clientHeight
+  if(!W||!H||!g||view.tab==='table'||(view.tab==='section'&&!l))return
+  $('plot').setAttribute('viewBox',`0 0 ${W} ${H}`)
+  $('plot').setAttribute('aria-label',view.tab==='array'?`${g.cells.length} 个单元，${str(g.spanX,2)} × ${str(g.spanY,2)} mm`:'母透镜最大径向剖面')
+  $('plot').innerHTML=view.tab==='array'?arraySVG(p,g,view,W,H):sectionSVG(p,g,l,view,W,H)
+  $('drawing').classList.toggle('dotted',view.grid)
+  $('zoomLabel').textContent=Math.round(view.zoom*100)+'%'
+  $('minus').disabled=view.zoom<=.2
+  $('plus').disabled=view.zoom>=12
+}
+function table(){
+  const cells=res.geo.cells.map(c=>worldPoint(res.base,c))
+  $('tableWrap').innerHTML=`<table><thead><tr><th>单元编号</th><th>X (mm)</th><th>Y (mm)</th><th>前顶点 Z (mm)</th><th>后顶点 Z (mm)</th><th>转角 (°)</th></tr></thead>
+  <tbody>${cells.map(c=>`<tr tabindex="0" data-row="${c.id}" class="${view.selected===c.id?'active':''}"><td>${String(c.id).padStart(2,'0')}</td><td>${str(c.x,6)}</td><td>${str(c.y,6)}</td><td>${str(c.z,6)}</td><td>${p.t>0?str(res.base.rear,6):"—"}</td><td>${p.rotation}</td></tr>`).join('')}</tbody></table>`
+}
+function refresh(){
+  const isTable=view.tab==='table'
+  const valid=view.tab==='section'?res.lens:res.geo
+  $('empty').hidden=!!valid
+  $('empty').textContent=valid?'':Object.values(res.errors)[0]
+  $('drawing').hidden=isTable||!valid
+  $('tableWrap').hidden=!isTable||!valid
+  all('[data-view]').forEach(b=>press(b,b.dataset.view===view.tab))
+  for(const k of ['numbers','grid','dims']){
+    $(k).hidden=isTable||k==='numbers'&&view.tab!=='array'
+    press($(k),view[k])
+  }
+  if(valid){if(isTable)table();else plot()}
+  status()
+}
+function fit(){Object.assign(view,{x:0,y:0,zoom:1});plot()}
+function zoom(factor,x=0,y=0){
+  const next=Math.min(12,Math.max(.2,view.zoom*factor))
+  const ratio=next/view.zoom
+  view.x=x+(view.x-x)*ratio
+  view.y=y+(view.y-y)*ratio
+  view.zoom=next
+  plot()
+}
+function tab(t){
+  Object.assign(view,{tab:t,x:0,y:0,zoom:1})
+  refresh()
+  if(t==='table')$('tableWrap').scrollTop=Math.max(0,(view.selected-2)*44)
+}
+$('mobileResult').onclick=()=>$('preview').scrollIntoView({block:'start'})
+function choose(id){
+  if(!id||!res.geo)return
+  view.selected=id
+  status()
+  if(view.tab==='table'){
+    document.querySelector('tr.active')?.classList.remove('active')
+    document.querySelector('[data-row="'+id+'"]').classList.add('active')
+  }else plot()
+}
+function toggleFull(){
+  const on=document.body.classList.toggle('full')
+  press($('expand'),on)
+  $('expand').setAttribute('aria-label',on?'退出全屏':'全屏预览')
+  $('expand').innerHTML='<i>'+icon(on?'collapse':'expand')+'</i>'
+  fit()
+}
+function changeLayout(key,value){
+  p[key]=value
+  Object.assign(view,{x:0,y:0,zoom:1,selected:1})
+  if(view.tab==='section')view.tab='array'
+  update(true)
+}
+all('[data-shape]').forEach(b=>b.onclick=()=>changeLayout('shape',b.dataset.shape))
+$('layout').onchange=()=>changeLayout('layout',$('layout').value)
+all('[data-mode]').forEach(b=>b.onclick=()=>{
+  if(b.dataset.mode===p.mode)return
+  p.mode=b.dataset.mode
+  update(true)
+})
+for(const i of [1,2])$('flat'+i).onchange=()=>{
+  const flat=$('flat'+i).checked
+  p['flat'+i]=flat
+  if(flat&&p['flat'+(3-i)]){
+    p['flat'+(3-i)]=false
+    const c=i===1?res.lens?.c1:res.lens?.c2
+    if(c)p['r'+(3-i)]=-1/c
+  }
+  update(true)
+}
+for(const k of numKeys){
+  $(k).oninput=()=>{
+    const raw=$(k).value.trim().replace('−','-')
+    p[k]=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(raw)?Number(raw):NaN
+    update()
+  }
+  $(k).onblur=()=>{
+    if(!$(k).disabled&&!$(k).readOnly&&Number.isFinite(p[k]))$(k).value=fmt(k,p[k])
+  }
+}
+$('less').onclick=()=>{p.count=Math.max(1,Math.floor(p.count||1)-1);update(true)}
+$('more').onclick=()=>{p.count=Math.min(2500,Math.floor(p.count||0)+1);update(true)}
+$('rotate').oninput=()=>{p.rotation=+$('rotate').value;$('rotation').value=p.rotation;update()}
+// Measure real form height, including optional rows, localized text and validation.
+const inputs=$('inputs'),panelButtons=all('[data-panel]')
+function selectPanel(id){
+  for(const button of panelButtons)press(button,button.dataset.panel===id)
+}
+for(const button of panelButtons)button.onclick=()=>selectPanel(button.dataset.panel)
+inputs.addEventListener('focusin',event=>{
+  const card=event.target.closest('.panel')
+  if(card)selectPanel(card.id)
+})
+let previousLayout
+function fitInputs(){
+  if($('lensPage').hidden)return
+  const layout=[inputs.clientWidth,inputs.clientHeight,$('heightWrap').hidden,$('colWrap').hidden,
+    $('targetRow').hidden,$('method').textContent,$('arrayErrors').textContent,$('lensErrors').textContent,
+    $('arrayFields').hidden,$('lensFields').hidden].join('|')
+  if(previousLayout===layout)return
+  previousLayout=layout
+  if(!matchMedia('(min-width:900px)').matches){
+    delete inputs.dataset.fit
+    return
+  }
+  for(const size of ['wide','regular','compact','small']){
+    inputs.dataset.fit=size
+    if(inputs.scrollHeight<=inputs.clientHeight)return
+  }
+  // The group switch replaces folding in small windows. Keep both groups accessible.
+  for(const button of all('.fold[aria-expanded=false]'))setFold(button,false)
+  inputs.dataset.fit='single'
+}
+new ResizeObserver(fitInputs).observe(inputs)
+function setFold(btn,hidden){
+  const panel=$(btn.getAttribute('aria-controls'))
+  panel.hidden=hidden
+  btn.setAttribute('aria-expanded',String(!panel.hidden))
+  btn.setAttribute('aria-label',(panel.hidden?'展开':'收起')+btn.previousElementSibling.textContent)
+}
+all('.fold').forEach(btn=>btn.onclick=()=>{
+  setFold(btn,btn.getAttribute('aria-expanded')==='true')
+  fitInputs()
+})
+all('[data-view]').forEach(b=>b.onclick=()=>tab(b.dataset.view))
+for(const k of ['numbers','dims','grid'])$(k).onclick=()=>{view[k]=!view[k];press($(k),view[k]);plot()}
+$('expand').onclick=toggleFull
+$('plus').onclick=()=>zoom(1.25)
+$('minus').onclick=()=>zoom(.8)
+$('zoomLabel').onclick=$('fit').onclick=fit
+$('plot').onwheel=e=>{
+  e.preventDefault()
+  const rect=$('plot').getBoundingClientRect()
+  zoom(Math.exp(-Math.max(-150,Math.min(150,e.deltaY))*.0017),e.clientX-rect.x-rect.width/2,e.clientY-rect.y-rect.height/2)
+}
+$('plot').onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,cell:+e.target.closest('[data-cell]')?.dataset.cell,dx:view.x,dy:view.y}
+  $('plot').setPointerCapture(e.pointerId)
+}
+$('plot').onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  const x=e.clientX-drag.x,y=e.clientY-drag.y
+  if(Math.abs(x)+Math.abs(y)<4&&!drag.moved)return
+  drag.moved=true
+  $('plot').classList.add('drag')
+  view.x=drag.dx+x;view.y=drag.dy+y
+  plot()
+}
+$('plot').onpointerup=e=>{
+  if(e.pointerId===drag?.id&&!drag.moved)choose(drag.cell)
+  drag=null
+  $('plot').classList.remove('drag')
+}
+$('plot').onpointercancel=()=>{drag=null;$('plot').classList.remove('drag')}
+$('plot').onkeydown=e=>{
+  if(['+','=','-','0','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault()
+  if(e.key==='0')fit()
+  if(['+','='].includes(e.key))zoom(1.25)
+  if(e.key==='-')zoom(.8)
+  if(view.tab==='array'&&res.geo){
+    if(e.key==='ArrowLeft')choose(Math.max(1,view.selected-1))
+    if(e.key==='ArrowRight')choose(Math.min(res.geo.cells.length,view.selected+1))
+  }
+}
+$('tableWrap').onclick=e=>choose(+e.target.closest('tr')?.dataset.row)
+$('tableWrap').onkeydown=e=>{
+  if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();choose(+e.target.closest('tr')?.dataset.row)
+  }
+}
+new ResizeObserver(()=>plot()).observe($('drawing'))
+
+function menu(open){
+  $('formats').hidden=!open
+  $('export').setAttribute('aria-expanded',String(open))
+}
+$('export').onclick=()=>menu($('formats').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('.exportWrap'))menu(false)})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!$('formats').hidden)menu(false)
+    else if(document.body.classList.contains('full'))toggleFull()
+  }
+})
+function download(kind){
+  if(!res.lens)return
+  const data=kind==='csv'?makeCSV(p,res):makeJSON(p,res)
+  const a=document.createElement('a')
+  const url=URL.createObjectURL(new Blob([data],{type:kind==='csv'?'text/csv;charset=utf-8':'application/json;charset=utf-8'}))
+  a.href=url
+  a.download='LensGrid_'+p.shape+'_'+p.count+'.'+kind
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),30000)
+  menu(false)
+  toast('已生成 '+p.count+' 个单元的 '+kind.toUpperCase()+' 文件')
+}
+$('csv').onclick=()=>download('csv')
+$('json').onclick=()=>download('json')
+$('load').onclick=()=>$('file').click()
+function loadInputs(input){
+  p={...input}
+  Object.assign(view,{selected:1,tab:'array',x:0,y:0,zoom:1})
+  all('.fold[aria-expanded=false]').forEach(b=>b.click())
+  update(true)
+}
+$('file').onchange=async()=>{
+  const file=$('file').files[0]
+  if(!file)return
+  $('file').value=''
+  try{
+    if(file.size>5000000)throw Error('文件大于 5 MB')
+    const next=readJSON(await file.text())
+    modal('导入设计','<p>使用文件中的 '+next.count+' 个单元替换当前设计？导入后将根据输入参数重新计算坐标与光学数据。</p>','确认导入',()=>{loadInputs(next);toast('已导入设计')})
+  }catch(e){toast(e instanceof SyntaxError?'文件不是有效的 JSON':'导入失败，'+e.message)}
+}
+function modal(title,body,action='知道了',onConfirm=null){
+  $('dialogTitle').textContent=title
+  $('dialogContent').innerHTML=body
+  $('dialogActions').innerHTML=(onConfirm?'<button class="outline" id="cancel">取消</button>':'')+'<button class="primary" id="ok">'+action+'</button>'
+  if(onConfirm)$('cancel').onclick=()=>$('modal').close()
+  $('ok').onclick=()=>{$('modal').close();onConfirm?.()}
+  $('modal').showModal()
+  $('modal').scrollTop=0
+}
+$('close').onclick=()=>$('modal').close()
+$('modal').onclick=e=>{
+  if(e.target!==$('modal'))return
+  const b=$('modal').getBoundingClientRect()
+  if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('modal').close()
+}
+$('reset').onclick=()=>modal('重置参数','<p>将恢复 19 个六边形单元的示例设计和默认显示设置。要保留当前参数，请先导出 JSON。</p>','确认重置',()=>{
+  Object.assign(view,{grid:true,dims:true,numbers:false})
+  loadInputs(defaults);toast('已恢复示例设计')
+})
+$('help').onclick=()=>modal('使用说明',`
+<h3>从示例开始</h3>
+<p>初始示例采用 19 片六边形子透镜，对边距 5.4 mm，相对孔径 1∶4。间隙 0.1 mm、厚度 2 mm 和折射率 1.5 都是演示输入，请按实际材料在设计波长下的折射率修改。离线版在本机计算，无需登录。请导出 JSON 保存设计，在另一台电脑上重新导入。不要依赖浏览器缓存来保存项目。</p>
+<h3>设置阵列</h3>
+<p>长度单位为 mm，角度为度（°），折射率和相对孔径无量纲。支持 1 至 2500 个单元。蜂窝阵列从原点向外逐圈排列，每圈从 +X 开始逆时针编号，完整圈数对应 1、7、19、37、61… 个单元。数量不足一圈时，外圈只填充一部分。</p>
+<p>矩形阵列从左上角按行编号，末行居中。旋转前，六边形上下为顶点，左右为平边。间隙 g 是同一行相邻边界的水平间隔。圆形和六边形蜂窝的行距是 (D + g) × √3/2，矩形子透镜用错行排列，行距为 H + g。矩形阵列行距为外形高度加 g。</p>
+<h3>输入母透镜</h3>
+<p>母透镜是复制到各个位置的单元原型。光沿 +Z 传播，前表面顶点默认在 Z = 0，后表面顶点比前顶点多一个中心厚度 t。球心在顶点的 +Z 一侧时半径为正，反向为负。平面请勾选“平面”。选择焦距或相对孔径可反求半径，蓝底为计算值。相对孔径 1∶4 输入分母 4。</p>
+<h3>设置 LightTools 位置</h3>
+<p>点击阵列参数下的“LightTools 位置”，输入全局坐标 X、Y、Z（mm），可以使用负值。XY 是阵列原点位置，Z 是所有单元的前顶点坐标。先在局部坐标内旋转，再平移。蜂窝原点是 1 号单元，矩形阵列用网格中心。例如输入 (10, −5, 600)，中心厚度为 2 mm 时，所有后顶点都在 Z = 602 mm。</p>
+<p>平移不改变光学参数。坐标表、CSV、JSON 中的 centers_mm 和宏已经包含平移，不要重复加偏移。旧 JSON 未指定位置时按 (0, 0, 0) 读取。宏在毫米制空白模型内生成指定位置的实体，不会直接修改已打开的光路。</p>
+<h3>查看几何与坐标</h3>
+<p>点选单元查看中心坐标，按 # 显示编号。密集阵列可放大查看。拖动平移，滚轮或加减按钮缩放，按适应窗口复位。剖面通过最远顶点，标注尺寸为最大径向跨度。图中颜色只用于区分单元与选中状态，网格用于定位。</p>
+<h3>用于 LightTools 9.0 建模</h3>
+<p>CSV 每行给出单元前顶点坐标、绕 Z 轴的逆时针转角、形状、宽高、半径、平面标记、厚度及折射率。hex 表示六边形，circle 表示圆形，rect 表示矩形。平面对应的半径留空，平面标记为 1。JSON 中平面半径为 null，master 下的顶点偏移已旋转，圆形使用直径。</p>
+<p>按导出的参数建立母透镜，再按坐标复制并转动各单元。文件提供建模数据，使用宏时需匹配宏的字段和坐标约定。本站不连接 LightTools，也未执行光线追迹。</p>`)
+$('formula').onclick=()=>{
+  const {geo:g,lens:l}=res
+  modal('一阶光学计算说明',`
+  ${l?`<h3>当前设计</h3><p>基准口径 D = ${str(g.D,5)} mm，相对孔径 D/f′ = ${str(l.relative,6)}，F 数为 ${str(l.fNumber,5)}。光焦度 Φ = ${str(l.power,7)} mm⁻¹。</p>
+  <p>水平节距 ${str(g.pitchX,4)} mm，行距 ${str(g.pitchY,4)} mm。以阵列原点为圆心的包络直径为 ${str(g.diameter,4)} mm，总通光几何面积为 ${str(g.area*p.count,4)} mm²。</p>
+  <p>最远顶点处前、后表面矢高分别为 ${str(l.s1,5)} mm、${str(l.s2,5)} mm，最小厚度为 ${str(Math.min(l.edge,p.t),5)} mm。</p>`:''}
+  <h3>空气中单片厚透镜</h3>
+  <p>取 C₁ = 1/R₁，C₂ = 1/R₂，平面曲率为 0。n 为指定波长的介质折射率，t 为中心厚度。半径和厚度均用 mm。</p>
+  <div class="math">Φ = (n − 1) [C₁ − C₂ + (n − 1) t C₁ C₂ / n]<br>有效焦距 f′ = 1 / Φ<br>后焦距 BFL = f′ [1 − (n − 1) t C₁ / n]</div>
+  <p>有效焦距从后主面量起，后焦距从后表面顶点量起。此处仅设计正光焦度单元。反算模式默认固定后表面求前表面，前表面为平面时改求后表面。</p>
+  <h3>口径与厚度</h3>
+  <p>本工具按单元内切圆直径定义 D。六边形取对边距，圆形取直径，矩形取较短边。相对孔径采用 D/f′ = 1∶F，F = f′/D。未计入其他光阑。</p>
+  <div class="math">s(C, r) = C r² / [1 + √(1 − C² r²)]<br>边缘厚度 = t + s(C₂, r) − s(C₁, r)</div>
+  <p>r 取距光轴最远的边界点半径。六边形为 D/√3，矩形为半对角线，圆形为 D/2。参数校验检查数值、球面覆盖和厚度，不判断加工可行性。</p>
+  <h3>适用范围</h3>
+  <p>结果是单片母透镜的近轴理论值。未计算光斑、均匀性、透过率、像差或系统准直性能，实际结果需另做光线追迹或实测。</p>
+  <p><a target="_blank" rel="noreferrer" href="https://www.ncbi.nlm.nih.gov/books/NBK594278/">厚透镜公式参考（联网）</a>　<a target="_blank" rel="noreferrer" href="https://www.edmundoptics.com/knowledge-center/application-notes/imaging/lens-iris-aperture-setting/">F 数定义参考（联网）</a></p>`)
+}
+update(true)
+
+
+$('ltb').onclick=()=>{
+  menu(false)
+  modal('导出 LightTools 宏',`<p>按当前几何参数生成 .ltb 文件。沿用原有宏模板，尚未在 LightTools 9.0 实机运行验证。请先在毫米制的空白 3D 模型中试建单片。</p>
+  <h3>建模范围</h3>
+  <div class="box select"><select id="scope" aria-label="建模范围"><option value="one">单片母透镜 · 按前顶点定位</option><option value="all">完整阵列 · ${p.count} 个单元</option></select><i>${icon('chevron')}</i></div>
+  <button id="macroEdit" class="positionBtn"><i>${icon('locate')}</i><span>前顶点基准</span><small id="macroPosition">${positionLabel()}</small><b>修改位置</b></button>
+  <h3>材料库名称（可选）</h3>
+  <label>留空只建几何模型。请按本机材料库确认名称及设计波长下的折射率，当前参考 n = ${p.n}。<span class="box"><input id="glass" placeholder="留空后在 LightTools 中指定材料" maxlength="64"></span></label>
+  <div role="alert" class="errors" id="macroError" hidden></div>`,'下载 .ltb',()=>{})
+  $('macroEdit').onclick=editPosition
+  $('ok').onclick=()=>{
+    try{
+      const single=$('scope').value==='one'
+      const data=macro(p,res,single,$('glass').value.trim())
+      const a=document.createElement('a')
+      a.href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+      a.download='LensGrid_'+p.shape+'_'+(single?'mother':'array_'+p.count)+'.ltb'
+      document.body.append(a);a.click();a.remove()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+      $('modal').close()
+      toast('已生成宏，请在空白模型中验证')
+    }catch(e){$('macroError').hidden=false;$('macroError').textContent=e.message}
+  }
+}
+
+
+const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
+function openCategory(isXe){
+  menu(false)
+  if(document.body.classList.contains('full'))toggleFull()
+  lamp.exitFull()
+  for(const id of ['lensPage','lensActions'])$(id).hidden=isXe
+  for(const id of ['xePage','xeActions'])$(id).hidden=!isXe
+  press($('goLens'),!isXe)
+  press($('goXe'),isXe)
+  if(isXe)lamp.refresh()
+  else {fitInputs();plot()}
+}
+for(const id of ['goLens','goXe'])$(id).onclick=()=>{
+  const isXe=id==='goXe'
+  try{history.replaceState(null,'',isXe?'#xenon':'#integrator')}catch{}
+  openCategory(isXe)
+}
+function openRequestedCategory(){
+  const angle=location.hash==='#xenon-angle'
+  const arc=location.hash==='#xenon-composite'
+  openCategory(arc||angle||location.hash==='#xenon')
+  if(arc)lamp.showComposite()
+  if(angle)lamp.showAngle()
+}
+window.addEventListener('hashchange',openRequestedCategory)
+openRequestedCategory()
+
+})();
+</script>
+</body></html>

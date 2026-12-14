@@ -1,0 +1,492 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {defaults,solve,makeJSON,readJSON,makeCSV} from './src/optics.mjs'
+import {arraySVG,sectionSVG} from './src/draw.mjs'
+const near=(x,y,tol=1e-9)=>assert.ok(Math.abs(x-y)<tol*Math.max(1,Math.abs(y)),x+' vs '+y)
+const opt=over=>solve({...defaults,...over})
+test('Default positive plano-convex reference',()=>{
+  const {lens:l,geo:g}=opt()
+  near(l.f,21.6);near(l.bfl,21.6-2/1.5);near(l.relative,.25)
+  near(l.edge,2-10.8+Math.sqrt(10.8**2-5.4**2/3))
+  near(g.spanX,27.4);near(g.spanY,4*5.5*Math.sqrt(3)/2+2*5.4/Math.sqrt(3))
+  assert.deepEqual(g.cells[0],{id:1,x:0,y:0,z:0})
+})
+test('Placing plane first preserves EFL and changes BFL',()=>{
+  const {lens:l}=opt({flat1:true,flat2:false,r2:-10.8})
+  near(l.f,21.6);near(l.bfl,l.f)
+})
+test('Thick lens against independent reduced ray refraction and translation',()=>{
+  for(const [r1,r2] of [[11,-17],[-40,-20],[20,50]]){
+    const p={r1,r2,flat2:false,n:1.66,t:2.4}, {n,t}=p
+    const {lens:l}=opt(p)
+    const theta=(1-n)/(n*r1),y2=1+t*theta,out=n*theta+(n-1)*y2/r2
+    near(l.f,-1/out);near(l.bfl,-y2/out)
+    near(opt({...p,mode:'focus',focus:l.f,r1:100}).lens.r1,r1)
+    near(opt({...p,mode:'aperture',fNumber:l.fNumber,r1:100}).lens.r1,r1)
+  }
+})
+test('Solve rear radius and short-side D',()=>{
+  const {lens:l,geo:g}=opt({shape:'rect',height:4,width:6,flat1:true,flat2:false,mode:'aperture',fNumber:4})
+  near(l.r2,-8);near(g.D,4);near(l.f,16);near(g.radius,Math.sqrt(13))
+})
+test('Sixfold and partial honeycombs, distinct axial centers',()=>{
+  for(const count of [1,3,7,18,19,37,61,500,2500]){
+    const {geo:g}=opt({count})
+    assert.equal(new Set(g.cells.map(c=>[c.x,c.y].join(','))).size,count)
+    if([1,7,19,37,61].includes(count)){
+      near(g.cells.reduce((sum,c)=>sum+c.x,0),0)
+      near(g.cells.reduce((sum,c)=>sum+c.y,0),0)
+    }
+  }
+})
+test('Rotation includes both centers and corners',()=>{
+  const {geo:g}=opt({count:9,shape:'rect',layout:'matrix',columns:3,rotation:90,width:6})
+  near(g.spanX,12.2);near(g.spanY,18.2);near(g.cells[0].x,-4.1);near(g.cells[0].y,-6.1)
+  const circle=opt({shape:'circle',count:1,rotation:45}).geo
+  near(circle.diameter,5.4);near(circle.spanX,5.4)
+})
+test('Bad counts, radii, negative power, excessive sag, undefined values',()=>{
+  for(const bad of [{count:0},{count:3.3},{count:2501},{gap:-1},{n:1},{n:NaN},{r1:0},{r1:-10},{r1:3},{r1:Infinity},{flat1:true},{t:.01},{width:-1},{mode:'focus',focus:1},{mode:'aperture',fNumber:0},{layout:'matrix',columns:0},{shape:'rect',height:0}]){
+    const model=opt(bad)
+    assert.ok(!model.lens && Object.keys(model.errors).length,JSON.stringify(bad))
+  }
+})
+test('All shapes, layouts, design modes, CSV rows, JSON round trips, SVG output',()=>{
+  for(const shape of ['hex','circle','rect'])for(const layout of ['honeycomb','matrix'])for(const mode of ['focus','aperture','radius'])for(const rotation of [0,37,90,-120]){
+    const p={...defaults,shape,layout,mode,rotation,count:26,columns:6}
+    const result=solve(p)
+    const csv=makeCSV(p,result).trim().split('\r\n').map(s=>s.split(','))
+    assert.equal(csv.length,27);assert.equal(csv[0][0],'id')
+    const json=makeJSON(p,result),obj=JSON.parse(json)
+    assert.equal(obj.ray_traced,false);assert.equal(obj.inputs.r2,null);assert.equal(obj.master.back_radius_mm,null)
+    const again=solve(readJSON(json));near(again.lens.f,result.lens.f)
+    for(const cell of again.geo.cells){
+      const row=csv[cell.id]
+      assert.equal(row.length,csv[0].length);near(+row[1],cell.x);near(+row[2],cell.y);near(+row[4],rotation)
+      assert.equal(row[14],'');assert.equal(row[16],'1');near(+row[19],result.lens.f);assert.equal(row.at(-1),'false')
+    }
+    const view={selected:1,x:0,y:0,zoom:1,dims:true,numbers:true}
+    for(const W of [332,900]){
+      const array=arraySVG(p,result.geo,view,W,450)
+      assert.equal(array.match(/data-cell=/g).length,p.count)
+      assert.doesNotMatch(array+sectionSVG(p,result.geo,result.lens,view,W,450),/NaN|Infinity|undefined/)
+    }
+  }
+})
+test('Invalid JSON rejects unknown formats and invalid inputs',()=>{
+  for(const str of ['{}','{','null',JSON.stringify({schema:'LensGrid/1',inputs:{...defaults,count:'2'}}),JSON.stringify({schema:'LensGrid/1',inputs:{...defaults,shape:'x'}})])assert.throws(()=>readJSON(str))
+})
+
+import {macro} from './src/macro.mjs'
+test('LTB exports rotated vertices, solved sag and array positions',()=>{
+ for(const shape of ['hex','circle','rect'])for(const layout of ['matrix','honeycomb'])for(const single of [true,false]){
+ const p={...defaults,shape,layout,rotation:32,mode:'focus',focus:31}
+ const r=solve(p), s=macro(p,r,single)
+ assert.equal(s.match(/^PX\(\d+\) =/gm).length,single?1:19)
+ assert.equal(s.match(/^VX\(\d+\) =/gm)?.length??0,r.geo.corners.length)
+ assert.doesNotMatch(s,/NaN|undefined|LTDBSET|ORIGIN|MEAN|FACE =/)
+ assert.match(s,/Sketch4PtLens/)
+ assert.match(s,/R1=15.5/)
+ assert.match(macro(p,r,single,'N-BK7'),/LTDBSET/)
+ assert.throws(()=>macro(p,r,single,'"\nEND'))
+ }
+})
+
+import {placementDefaults} from './src/optics.mjs'
+import {readFileSync} from 'node:fs'
+test('Front reference translation remains consistent across shapes, pitches, rotations, JSON, CSV and LTB',()=>{
+  for(const shape of ['hex','circle','rect'])for(const layout of ['honeycomb','matrix'])
+  for(const rotation of [0,31,90,-120])for(const posZ of [-55.75,600]){
+    const base={...defaults,count:18,columns:4,shape,layout,rotation,t:2.25}
+    const q={...base,posX:10.25,posY:-5.75,posZ}
+    const r=solve(q),local=solve(base)
+    assert.deepEqual(r.geo,local.geo)
+    assert.deepEqual(r.lens,local.lens)
+    assert.deepEqual(r.base,{x:q.posX,y:q.posY,front:posZ,rear:posZ+q.t})
+    const file=makeJSON(q,r),obj=JSON.parse(file)
+    const reload=solve(readJSON(file))
+    assert.deepEqual(reload.base,r.base)
+    assert.equal(obj.placement.reference,'front_vertex_plane')
+    assert.equal(obj.placement.back_vertex_z_mm,posZ+q.t)
+    const rows=makeCSV(q,r).trim().split('\r\n').slice(1).map(row=>row.split(','))
+    const text=macro(q,r,false)
+    const front=+text.match(/^BASEZ = (.*)$/m)[1]
+    near(front,posZ)
+    assert.match(text,/CZ = BASEZ/)
+    assert.match(text,/CZ \+ THICKNESS/)
+    assert.match(text,/CZ \+ 1\)/)
+    assert.match(text,/ZLOW = CZ - PAD/)
+    assert.match(text,/ZHIGH = CZ \+ THICKNESS \+ PAD/)
+    const old=macro(base,local,false)
+    const faceExpr=/^Z(?:FRONT|REAR)EDGE = BASEZ \+ \((.+)\)$/gm
+    assert.equal([...text.matchAll(faceExpr)].length,2)
+    assert.deepEqual(text.match(faceExpr),old.match(faceExpr))
+    const list=(s,axis)=>[...s.matchAll(/^P([XY])\((\d+)\) = (.*)$/gm)].filter(m=>m[1]===axis).map(m=>+m[3])
+    const X=list(text,'X'),Y=list(text,'Y')
+    for(const [i,c] of local.geo.cells.entries()){
+      const center=obj.array.centers_mm[i]
+      near(center.x,c.x+q.posX);near(center.y,c.y+q.posY);near(center.z,posZ)
+      near(X[i],center.x);near(Y[i],center.y)
+      near(+rows[i][1],X[i]);near(+rows[i][2],Y[i]);near(+rows[i][3],front)
+    }
+    const single=macro(q,r,true)
+    assert.deepEqual(list(single,'X'),[q.posX]);assert.deepEqual(list(single,'Y'),[q.posY])
+    assert.match(single,new RegExp('BASEZ = '+posZ))
+  }
+})
+test('Older designs start at zero and malformed placement is rejected',()=>{
+  const old={...defaults}
+  for(const key of Object.keys(placementDefaults))delete old[key]
+  const unpack=inputs=>readJSON(JSON.stringify({schema:'LensGrid/1',inputs}))
+  const p=unpack(old)
+  assert.deepEqual(solve(p).base,{x:0,y:0,front:0,rear:2})
+  for(const v of [null,'2',false,1e7])assert.throws(()=>unpack({...defaults,posZ:v}))
+  assert.throws(()=>unpack({...old,posY:1}))
+  assert.ok(!solve({...defaults,posY:NaN}).lens)
+  assert.ok(!solve({...defaults,posX:Infinity}).lens)
+  const current=readJSON(readFileSync('examples/hex19.json','utf8'))
+  assert.equal(current.posZ,0)
+})
+test('19-unit array, center at (10,-5,600), +90 degrees, singleton and rear datum',()=>{
+ const p={...defaults,rotation:90,posX:10,posY:-5,posZ:600}
+ const r=solve(p)
+ const obj=JSON.parse(makeJSON(p,r))
+ assert.deepEqual(obj.array.centers_mm[0],{id:1,x:10,y:-5,z:600})
+ assert.deepEqual(obj.array.centers_mm[1],{id:2,x:10,y:0.5,z:600})
+ assert.equal(obj.placement.back_vertex_z_mm,602)
+ near(r.lens.f,21.6)
+ near(r.lens.bfl,20.266666666666666)
+ const moved=solve({...p,t:4})
+ assert.equal(moved.base.front,600)
+ assert.equal(moved.base.rear,604)
+})
+
+import {xeDefaults,xeLength,xeVolume,xeErrors,readXeCurve,readXeJSON,xeJSON,xeSampler,xeFile} from './src/xenon.mjs'
+import {xeVolumeSVG,xePolarSVG,xeSpectrumSVG} from './src/xeplots.mjs'
+const xe=o=>({...xeDefaults,...o})
+test('Xenon: geometry, axial length and volume',()=>{
+  near(xeVolume(xe({})),Math.PI/2)
+  near(xeVolume(xe({shape:'sphere'})),Math.PI/6)
+  near(xeLength(xe({shape:'sphere'})),1)
+  near(xeVolume(xe({shape:'cylinder'})),3*Math.PI/4)
+})
+test('Xenon: sampling stays inside the volume with normalized directions on every axis',()=>{
+  for(const shape of ['sphere','cylinder','ellipsoid'])for(const axis of ['+X','-X','+Y','-Y','+Z','-Z']){
+    const p=xe({shape,axis,x:10,y:-5,z:600,diameter:1.5,length:4}),next=xeSampler(p)
+    for(let i=0;i<350;i++){
+      const r=next(),v=r.pos.map((n,i)=>n-[10,-5,600][i])
+      near(Math.hypot(...r.direction),1)
+      const d=v.splice('XYZ'.indexOf(axis[1]),1)[0]/(xeLength(p)/2),rho=Math.hypot(...v)/.75
+      assert.ok(shape==='cylinder'?Math.max(Math.abs(d),rho)<=1:d*d+rho*rho<=1)
+    }
+  }
+})
+test('Xenon: isotropic and uniform volume moments',()=>{
+  for(const shape of ['ellipsoid','sphere','cylinder']){
+    const next=xeSampler(xe({shape,angle:null})),n=24000
+    let mu=0,ms=0,radial=0
+    for(let i=0;i<n;i++){
+      const r=next(),d=r.direction[2]
+      mu+=d;ms+=d*d;radial+=(r.local[0]**2+r.local[1]**2)*4
+    }
+    near(mu/n,0,.015);near(ms/n,1/3,.015);near(radial/n,shape==='cylinder'?.5:.4,.015)
+  }
+})
+test('Xenon: custom intensity per solid angle, spectral density, reversed axis and repeatability',()=>{
+  const p=xe({angle:[[0,1],[90,0],[180,0]],spectrum:[[400,0],[700,1]],axis:'-Y'})
+  const next=xeSampler(p),n=20000
+  assert.deepEqual(next(),xeSampler(p)())
+  let mu=0,nm=0
+  for(let i=0;i<n;i++){
+    const r=next()
+    assert.ok(r.direction[1]<=0&&r.nm>=400&&r.nm<=700)
+    mu-=r.direction[1];nm+=r.nm
+  }
+  near(mu/n,2/3,.01);near(nm/n,600,.006)
+})
+test('Xenon: validate two-column curves, bounds, user power and JSON schemas',()=>{
+  const angle=readXeCurve('Angle,I\n0,0\n90,1\n180,0','angle')
+  const spectrum=readXeCurve('400\t1\n500\t2','spectrum')
+  const p=xe({angle,spectrum,flux:400})
+  assert.deepEqual(readXeJSON(xeJSON(p)),p)
+  assert.throws(()=>readXeJSON('{"schema":"LensGrid/1"}'))
+  assert.throws(()=>readJSON(xeJSON(p)))
+  for(const input of ['0,1\n90,2','0,1\n0,2\n180,1','0,0\n180,0','0,-1\n180,1','0,,1\n180,1','0,1\n180,Infinity'])assert.throws(()=>readXeCurve(input,'angle'))
+  for(const bad of [{flux:6000},{diameter:0},{count:500001},{count:1.2},{flux:0},{angle:[]},{x:NaN},{shape:'<svg>'},{axis:'__proto__'}])assert.ok(Object.keys(xeErrors(xe(bad))).length)
+})
+test('Xenon: RDF and CSV agree on positions, unit conversions and total optical power',()=>{
+  for(const flux of [null,10]){
+    const p=xe({count:2050,x:10,y:-5,z:600,flux})
+    const txt=[...xeFile(p)].join('').trim().split('\r\n')
+    const csv=[...xeFile(p,true)].join('').trim().split('\r\n').slice(1)
+    assert.equal(txt.at(-1),'LT_ENDOFDATA')
+    assert.ok(txt.includes('LT_LENGTH_UNITS: micrometers'))
+    near(+txt.find(s=>s.startsWith('LT_RADIANT_FLUX:')).split(' ')[1],flux??1)
+    const rows=txt.slice(txt.indexOf('LT_STARTOFDATA')+1,-1)
+    assert.equal(rows.length,p.count);assert.equal(csv.length,p.count)
+    let total=0,watts=0
+    rows.forEach((s,i)=>{
+      const d=s.split(' ').map(Number),c=csv[i].split(',').map(Number)
+      assert.equal(d.length,8);assert.ok(d.every(Number.isFinite))
+      for(let j=0;j<8;j++)near(d[j],j<3?c[j]*1000:c[j])
+      near(d[7],550);near(Math.hypot(...d.slice(3,6)),1);near(c[9],flux===null?1:0)
+      total+=d[6];watts+=c[8]
+    })
+    near(total,1);near(watts,flux??1)
+  }
+})
+test('Xenon: previews with monochrome and tabulated data contain finite coordinates',()=>{
+  for(const p of [xe({}),xe({angle:[[0,0],[45,1],[180,0]],spectrum:[[450,1],[500,0]],shape:'cylinder'})]){
+    for(const f of [xeVolumeSVG,xePolarSVG,xeSpectrumSVG])assert.doesNotMatch(f(p,640,300,true),/Infinity|NaN|undefined/)
+  }
+})
+test('Xenon: sphere ignores an incomplete previous length and exports the actual diameter',()=>{
+  const p=xe({shape:'sphere',length:NaN,diameter:2})
+  assert.deepEqual(xeErrors(p),{})
+  const data=xeJSON(p)
+  near(JSON.parse(data).inputs.length,2)
+  near(readXeJSON(data).length,2)
+  assert.ok(xeErrors({...p,shape:'ellipsoid'}).length)
+})
+
+import {xeSampleText,xeSampleMesh,readXeMesh,xeMeshInfo,xeMeshText,xeAnglePoints} from './src/apod.mjs'
+import {createHash} from 'node:crypto'
+test('SPHEREMESH: the exact supplied sample is preserved, with 72 polar bins',()=>{
+  assert.equal(createHash('sha256').update(xeSampleText).digest('hex'),'8e466e075b989f8d641ed3094268b79fff2585150d6cdad9fba73ede8b563a07')
+  const m=readXeCurve(xeSampleText,'angle',{name:'xenon(1).txt'})
+  assert.deepEqual(m,xeDefaults.angle)
+  assert.equal(m.values.length,72)
+  assert.equal(m.values.filter(v=>v>0).length,45)
+  assert.equal(m.values.indexOf(1),53)
+  assert.equal(xeMeshInfo(m).peak,'45°–47.5°')
+  assert.equal(xeMeshInfo(m).step,'2.5°')
+  const p=readXeJSON(xeJSON(xe({angle:m})))
+  assert.deepEqual(p.angle,m)
+  assert.deepEqual(xeSampler(p)(),xeSampler(xeDefaults)())
+  assert.match(xePolarSVG(p,620,310),/path/)
+  assert.doesNotMatch(xePolarSVG(p,620,310),/NaN|undefined|Infinity/)
+})
+test('SPHEREMESH: every power bin in the exported file follows the file intensity times solid angle',()=>{
+  const N=100000,counts=Array(72).fill(0)
+  const expected=xeSampleMesh.values.slice().reverse().map((v,i)=>v*(Math.cos(i*Math.PI/72)-Math.cos((i+1)*Math.PI/72)))
+  const sum=expected.reduce((a,b)=>a+b,0)
+  let total=0
+  for(const block of xeFile(xe({count:N,axis:'-X'}))){
+    if(!/^[-\d]/.test(block))continue
+    for(const row of block.trim().split('\r\n')){
+      const d=row.split(' ').map(Number),i=Math.floor(Math.acos(-d[3])*72/Math.PI)
+      counts[i]++
+      total+=d[6]
+    }
+  }
+  near(total,1)
+  assert.equal(counts.reduce((a,b)=>a+b),N)
+  for(let i=0;i<72;i++){
+    const f=expected[i]/sum
+    if(!f)assert.equal(counts[i],0)
+    else assert.ok(Math.abs(counts[i]-N*f)<5*Math.sqrt(N*f*(1-f)),'bin '+i)
+  }
+})
+test('SPHEREMESH: header, whitespace, angle range, ordering and interval versus endpoint conventions',()=>{
+  const mesh=readXeMesh('\uFEFF # fixture\n  SPHEREMESH : 1 3 0 0 360 90\r\n1.0D+0\t0 0\n')
+  assert.deepEqual(readXeMesh(xeMeshText(mesh)),mesh)
+  assert.equal(xeMeshInfo(mesh).peak,'60°–90°')
+  for(const order of ['descending','ascending']){
+    const p=xe({angle:{...mesh,order}})
+    const next=xeSampler(p)
+    for(let i=0;i<1000;i++){
+      const theta=Math.acos(next().direction[2])*180/Math.PI
+      assert.ok(order==='ascending'?theta<=30:theta>=60&&theta<=90)
+    }
+  }
+  const nodes={...mesh,mode:'nodes'}
+  assert.deepEqual(xeAnglePoints(nodes),[[0,0],[45,0],[90,1],[90,0],[180,0]])
+  assert.equal(xeMeshInfo({...xeSampleMesh,order:'ascending'}).peak,'132.5°–135°')
+  assert.ok(xeMeshInfo({...xeSampleMesh,mode:'nodes'}).peak.startsWith('45.63'))
+  assert.deepEqual(readXeJSON(xeJSON(xe({angle:null}))).angle,null)
+})
+test('SPHEREMESH: malformed and unsupported files fail without an isotropic fallback',()=>{
+  for(const data of ['1 3 0 0 360 180\n1\n0','1 1 0 0 360 180\n1 2','1 2 0 0 180 180\n1 1','2 2 0 0 360 180\n1 1\n1 1','1 2 0 0 360 180\n0 0','1 2 0 0 360 180\n1 -1','1 2 0 0 360 180\n1 NaN','1 2 0 90 360 20\n1 1','1 2 0 0 360\n1 1']){
+    assert.throws(()=>readXeCurve('spheremesh: '+data,'angle'))
+  }
+  assert.throws(()=>readXeCurve(xeSampleText,'spectrum'))
+  assert.throws(()=>xeSampler(xe({angle:{...xeSampleMesh,order:'unknown'}})))
+  assert.throws(()=>readXeJSON(JSON.stringify({schema:'LensGrid/Xenon/1',inputs:xe({angle:{...xeSampleMesh,values:[null,1]}})})))
+})
+
+import {xeComposite,xePolarAxis,xeArcModel} from './src/xenon.mjs'
+import {arcDefaults,arcPlan} from './src/arc.mjs'
+const arcXe=(over={},arc={})=>({...xeComposite,...over,arc:{...arcDefaults,...arc}})
+test('Arc: paper geometry, closed surfaces, areas, powers and world-space reference',()=>{
+  const p=arcXe({x:-12,y:3,z:9,axis:'-X',flux:175,count:350})
+  const model=JSON.parse(xeJSON(p)).model
+  assert.equal(model.spatial,'nested_emitting_surfaces')
+  assert.equal(model.volume_mm3,undefined)
+  assert.deepEqual(model.cathode_mm,[-12,3,9])
+  assert.deepEqual(model.anode_mm,[-22,3,9])
+  assert.equal(model.polarZero,'+X')
+  assert.deepEqual(model.sources.map(q=>q.center_mm),[[-12.7,3,9],[-13.75,3,9],[-15,3,9]])
+  assert.deepEqual(model.sources.map(q=>[q.radius_mm,q.height_mm,q.count]),[[.25,null,20],[1,3.5,230],[1.25,6,100]])
+  model.sources.forEach((q,i)=>{
+    near(q.power_W,[10,115,50][i])
+    near(q.area_mm2,Math.PI*[.25,9,18.125][i])
+  })
+  near(model.sources[0].fraction+model.sources[1].fraction,5/7)
+  assert.deepEqual(readXeJSON(xeJSON(p)),p)
+  const q=arcXe({axis:'-Y',z:4},{gap:12,spotR:.35,coreR:1.1,coreH:4,outerH:8,outerP:0})
+  assert.deepEqual(readXeJSON(xeJSON(q)),q)
+  near(xeArcModel(q).sources[0].center_mm[1],-.84)
+  assert.equal(xeArcModel(q).sources[2].count,0)
+  assert.equal(readXeJSON(readFileSync('examples/xenon-normalized-100.json','utf8')).shape,'ellipsoid')
+})
+test('Arc: positions on sphere, wall and end caps, outward rays on six axes',()=>{
+  for(const axis of ['+X','-X','+Y','-Y','+Z','-Z']){
+    const p=arcXe({axis,count:5000,x:-30,y:6,z:99}),next=xeSampler(p)
+    const ax='XYZ'.indexOf(axis[1]),sgn=axis[0]==='+'?1:-1
+    const pos=[p.x,p.y,p.z],seen=new Set()
+    for(let i=0;i<p.count;i++){
+      const q=next(),v=q.pos.map((s,k)=>s-pos[k]),d=q.direction.slice()
+      const z=sgn*v.splice(ax,1)[0],mu=sgn*d.splice(ax,1)[0]
+      near(z,q.local[2]);near(Math.hypot(...q.direction),1)
+      const rho=Math.hypot(...v),dot=v[0]*d[0]+v[1]*d[1]
+      if(q.source==='spot'){
+        near(Math.hypot(rho,z-.7),.25)
+        assert.ok(dot+(z-.7)*mu>=-1e-9)
+        seen.add(q.source)
+      }else{
+        const r=p.arc[q.source+'R'],h=p.arc[q.source+'H']
+        assert.ok(z>=-1e-9&&z<=h+1e-9&&rho<=r+1e-9)
+        if(z===0||z===h){
+          assert.ok(z===0?mu<=0:mu>=0)
+          seen.add(q.source+z)
+        }else{near(rho,r);assert.ok(dot>=-1e-9);seen.add(q.source+'wall')}
+      }
+    }
+    assert.equal(seen.size,7)
+  }
+})
+test('Arc: per-source 72-bin distribution retains the supplied SPHEREMESH including angles beyond the paper range',()=>{
+  const p=arcXe({count:175000}),next=xeSampler(p)
+  const bins=Object.fromEntries(arcPlan(p).map(q=>[q.id,new Array(72).fill(0)]))
+  const expected=p.angle.values.slice().reverse().map((v,i)=>v*(Math.cos(i*Math.PI/72)-Math.cos((i+1)*Math.PI/72)))
+  const sum=expected.reduce((a,b)=>a+b)
+  for(let i=0;i<p.count;i++){
+    const r=next(),j=Math.floor(Math.acos(-r.direction[2])*72/Math.PI)
+    bins[r.source][j]++
+  }
+  for(const q of arcPlan(p)){
+    let chi=0
+    for(const [j,n] of bins[q.id].entries()){
+      const m=q.count*expected[j]/sum
+      if(m===0)assert.equal(n,0)
+      else chi+=(n-m)**2/m
+    }
+    assert.ok(chi<100)
+    assert.ok(bins[q.id][10]>0&&bins[q.id][53]>0)
+  }
+})
+test('Arc: custom angular cutoffs and wavelength distribution reach all components',()=>{
+  for(const axis of ['+X','-X','+Y','-Y','+Z','-Z']){
+    const p=arcXe({axis,angle:readXeCurve('spheremesh: 1 2 0 0 360 40\n0 1','angle'),spectrum:[[420,0],[480,1]],count:700})
+    const next=xeSampler(p),sgn=axis[0]==='+'?-1:1
+    assert.equal(xePolarAxis(p),(sgn<0?'-':'+')+axis[1])
+    for(let i=0;i<p.count;i++){
+      const q=next()
+      assert.ok(q.direction['XYZ'.indexOf(axis[1])]*sgn>=Math.cos(20*Math.PI/180))
+      assert.ok(q.nm>=420&&q.nm<=480)
+    }
+  }
+})
+test('Arc: emitted power conservation and source IDs for arbitrary, small and unequal quotas',()=>{
+  for(const [count,weights] of [[3,[1,11.5,5]],[2,[0,2,5]],[1,[1,0,0]],[35,[1,11.5,5]],[101,[.0005,4,5]],[2211,[7,2,1]]]){
+    const [spotP,coreP,outerP]=weights,p=arcXe({count,flux:count%2?null:500},{spotP,coreP,outerP})
+    const csv=[...xeFile(p,true)].join('').trim().split('\r\n')
+    const rdf=[...xeFile(p)].join('').trim().split('\r\n')
+    assert.ok(csv.shift().endsWith('normalized,source'))
+    assert.equal(csv.length,count)
+    assert.ok(rdf.find(s=>s.includes('polar zero -Z')))
+    const start=rdf.indexOf('LT_STARTOFDATA')+1
+    const totals={spot:0,core:0,outer:0}
+    for(const [i,s] of csv.entries()){
+      const v=s.split(','),line=rdf[start+i].split(' ').map(Number)
+      assert.equal(line.length,8)
+      for(let k=0;k<8;k++)near(line[k],Number(v[k])*(k<3?1000:1))
+      totals[v[10]]+=Number(v[8])
+      near(line[6]*(p.flux??1),Number(v[8]))
+    }
+    for(const [i,v] of Object.values(totals).entries())near(v,(p.flux??1)*weights[i]/weights.reduce((a,b)=>a+b))
+  }
+})
+test('Arc: invalid nesting, malformed inputs, impossible allocation and zero total power are rejected',()=>{
+  for(const bad of [{gap:3},{gap:90},{coreH:6},{coreR:1.26},{spotR:.9},{spotP:-1},{outerP:Infinity},{spotP:0,coreP:0,outerP:0},{outerH:null},{coreR:NaN},{spotR:undefined}]){
+    const p=arcXe({},bad)
+    assert.throws(()=>xeSampler(p))
+    assert.throws(()=>readXeJSON(JSON.stringify({schema:'LensGrid/Xenon/1',inputs:p})))
+  }
+  assert.throws(()=>xeJSON(arcXe({count:2})))
+  assert.throws(()=>xeSampler({...xeComposite,arc:null}))
+})
+test('Arc: annotated views, narrow screens, zero power regions and angle labels',()=>{
+  for(const [w,h] of [[324,198],[540,230],[920,400],[1536,870]]){
+    const p=arcXe({axis:'-Y'},{coreP:0})
+    const svg=xeVolumeSVG(p,w,h,true)
+    assert.match(svg,/阴极斑/)
+    assert.match(svg,/小圆柱 3.5 mm/)
+    assert.match(svg,/核心区 0%/)
+    assert.doesNotMatch(svg,/NaN|undefined|Infinity/)
+    assert.match(xePolarSVG(p,w,h),/0° = 阴极 \+Y/)
+  }
+})
+test('Arc: bundled 350-ray example is reproducible from the downloadable settings',()=>{
+  const p=readXeJSON(readFileSync('examples/xenon-composite-350.json','utf8'))
+  assert.deepEqual(p,arcXe({count:350}))
+  assert.equal(readFileSync('examples/xenon-composite-350.txt','utf8').replaceAll('\r\n','\n'),[...xeFile(p)].join('').replaceAll('\r\n','\n'))
+})
+
+import {isXeVL,isXeVLText} from './src/apod.mjs'
+const vlFixture=(reverse=false)=>{
+  const rows=Array.from({length:72},(_,i)=>[(178.75-2.5*i).toFixed(13),i===53?'1.0992':i===40?'6.25D-01':'0'].join('\t'))
+  return '\uFEFFV \\ L\t180.0000000000000\r\n'+(reverse?rows.reverse():rows).join('\r\n')+'\r\n\t\r\n'
+}
+test('V-L: tabular polar centers override stale mesh controls and retain intensities above one',()=>{
+  const text=vlFixture()
+  assert.ok(isXeVLText(text))
+  const m=readXeCurve(text,'angle',{name:'example.txt',mode:'nodes',order:'ascending'})
+  assert.ok(isXeVL(m))
+  assert.deepEqual([m.vlAzimuth,m.mode,m.order,m.lo,m.hi,m.values.length],[180,'bins','descending',0,180,72])
+  assert.deepEqual([m.values[53],m.values[40]],[1.0992,.625])
+  const info=xeMeshInfo(m)
+  assert.deepEqual([info.center,info.peak,info.step],['46.25°','45°–47.5°','2.5°'])
+  assert.deepEqual(readXeCurve(xeMeshText(m),'angle',{name:m.name}),m)
+  assert.deepEqual(readXeJSON(xeJSON(arcXe({angle:m}))).angle,m)
+  assert.doesNotMatch(xePolarSVG(arcXe({angle:m}),620,340),/NaN|undefined|Infinity/)
+})
+test('V-L: both orders give identical bin edges and emitted rays from all three surfaces',()=>{
+  const a=readXeMesh(vlFixture()),b=readXeMesh(vlFixture(true))
+  assert.equal(b.order,'ascending')
+  assert.deepEqual(xeAnglePoints(a),xeAnglePoints(b))
+  const left=xeSampler(arcXe({angle:a})),right=xeSampler(arcXe({angle:b}))
+  const sources=new Set()
+  for(let i=0;i<2100;i++){
+    const ray=left()
+    assert.deepEqual(ray,right())
+    const theta=Math.acos(-ray.direction[2])*180/Math.PI
+    assert.ok(theta>=45&&theta<47.5||theta>=77.5&&theta<80)
+    sources.add(ray.source)
+  }
+  assert.equal(sources.size,3)
+  assert.match([...xeFile(arcXe({angle:a,count:35}))].join(''),/V-L polar bin centers/)
+})
+test('V-L: invalid and multi-azimuth tables fail clearly, without altering other formats',()=>{
+  const h='V \\ L\t180\n',data='135\t1\n45\t0'
+  for(const t of [h,h+'135 1',h+'135 -1\n45 1',h+'135 0\n45 0',h+'135 1\n135 2',h+'135 0\n44 1',h+'135 1 2\n45 1 2',h+'135 x\n45 1','V \\ L\t0\t180\n'+data,'V \\ L\tNaN\n'+data,vlFixture().split('\r\n').slice(0,-3).join('\r\n')]){
+    assert.throws(()=>readXeCurve(t,'angle'))
+  }
+  assert.throws(()=>readXeCurve(h+data,'spectrum'))
+  const m=readXeMesh(h+data)
+  for(const bad of [{vlAzimuth:'180'},{mode:'nodes'},{lo:1}]){
+    assert.throws(()=>readXeJSON(JSON.stringify({schema:'LensGrid/Xenon/1',inputs:arcXe({angle:{...m,...bad}})})))
+  }
+  assert.deepEqual(readXeCurve('0,1\n90,0.1\n180,0','angle'),[[0,1],[90,.1],[180,0]])
+  assert.deepEqual(readXeMesh(xeSampleText,{name:xeSampleMesh.name}),xeSampleMesh)
+})
