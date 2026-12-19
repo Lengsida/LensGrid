@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LensGrid · 光学积分器、氙灯与椭球反射镜建模 · 离线版</title>
-<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据。">
+<title>LensGrid · 光学建模与 LightTools 仿真分析 · 离线版</title>
+<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据，分析接收器网格。">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0NCIgZmlsbD0ibm9uZSI+CjxwYXRoIGZpbGw9IiMyMzYwZWIiIGQ9Ik0xOC41LjlhMyAzIDAgMCAxIDMgMGwxNS43IDlhMyAzIDAgMCAxIDEuNSAyLjZ2MTguNmEzIDMgMCAwIDEtMS41IDIuNmwtMTUuNyA5YTMgMyAwIDAgMS0zIDBsLTE1LjctOWEzIDMgMCAwIDEtMS41LTIuNlYxMi41YTMgMyAwIDAgMSAxLjUtMi42eiIvPgo8cGF0aCBmaWxsPSIjNTE5MGZmIiBkPSJtMjAgMSAxNy44IDEwLjFMMjAgMjEuNyAyIDExLjF6Ii8+CjxwYXRoIGZpbGw9IiMxOTQ2YzkiIGQ9Ik0yMCAyMS43IDM4LjcgMTF2MjAuMWMwIDEtLjYgMi4xLTEuNSAyLjZMMjAgNDMuNFoiLz4KPGcgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Im04IDE5LjUgMTIgNyAxMi03TTggMjUuM2wxMiA3IDEyLTciLz48cGF0aCBkPSJtOCAxMy44IDEyLTYuNSAxMiA2LjUtMTIgNi44eiIgZmlsbD0id2hpdGUiLz48L2c+Cjwvc3ZnPgo=" type="image/svg+xml">
 <style>
@@ -778,6 +778,170 @@ body:has(.miFull){overflow:hidden}
  .ltForm{gap:9px}
  .ltFolder input{font-size:1rem}
 }
+/* Receiver analysis */
+#anPage{--anGap:clamp(9px,1.65dvh,18px);--anPad:clamp(12px,1.9dvh,22px)}
+#anSettings,#anWork,#anPreview{display:flex;flex-direction:column;gap:var(--gap);min-width:0;min-height:0}
+#anSettings{overflow:auto;scrollbar-width:thin}
+.anBox{display:flex;flex-direction:column;gap:var(--anGap);padding:var(--anPad) var(--pad);flex:none}
+.anBox .box{margin-top:5px}
+#anPage .select,#anPage .segments{margin:0}
+#anPage .row{gap:12px}
+.anPill{color:#265ac9;background:#ebf3ff;font-size:.8rem;padding:3px 9px;border-radius:6px}
+.anChoose{display:flex;gap:8px}
+.anChoose .select{flex:1;min-width:0}
+.anChoose select{text-overflow:ellipsis}
+#anDelete{padding:0;width:var(--h)}
+#anDetail,#anUnits{color:var(--sub);font-size:.838rem;line-height:1.45}
+#anDetail{margin-top:calc(var(--anGap)*-.42)}
+#anSettings .outline{padding-inline:6px;font-size:.88rem}
+#anSettings .outline i{width:17px}
+#anRegion{flex:1 0 auto;justify-content:space-between}
+#anAim{margin-top:-3px}
+#anAim button,#anFormat{color:var(--blue);font-size:.83rem;padding:4px 2px;gap:5px}
+#anAim i{width:16px;height:16px}
+#anAim button[aria-pressed=true]{background:var(--blue);color:white;padding:5px 8px}
+#anAim button:not(:disabled):hover,#anFormat:hover{text-decoration:underline}
+.anZero{border-top:1px solid var(--line);padding-top:var(--anGap)}
+.anZero .select{width:48%;min-width:126px}
+#anCoverage{display:grid;grid-template-columns:repeat(3,1fr);font-size:.82rem;color:var(--sub);text-align:center}
+#anCoverage div+div{border-left:1px solid var(--line)}
+#anCoverage strong{font:600 clamp(1rem,1.28vw,1.3rem)/1.2 Arial,sans-serif;display:block;color:var(--ink);margin-bottom:4px}
+#anPreview{overflow:hidden;gap:0;flex:1}
+#anModes{gap:clamp(12px,1.75vw,29px)}
+#anSavePlot{font-size:.81rem;padding:0 6px;gap:5px}
+#anSavePlot i{width:16px}
+#anStage{min-height:140px}
+#anStage>*{position:absolute;inset:0;width:100%;height:100%}
+#anPlot[data-view=surface]{cursor:grab;touch-action:none}
+#anPlot[data-view=surface]:active{cursor:grabbing}
+#anPlot[data-picking=true]{cursor:crosshair}
+#anStart,#anDrag{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:clamp(8px,1.5dvh,16px);padding:12px;background:radial-gradient(circle,#dce5f1 .8px,transparent .9px) center center/19px 19px,linear-gradient(130deg,#f9fbff,#f5f9ff)}
+#anStart>svg{height:clamp(60px,16dvh,164px);flex-shrink:1;min-height:0;max-width:100%}
+#anStart h2{font-size:clamp(1.05rem,1.5vw,1.4rem);letter-spacing:0}
+#anStart p{font-size:.9rem;color:#546882}
+#anStart>div{display:flex;gap:12px;margin-top:5px}
+#anDrag{color:var(--blue);background:#eef5fff5;outline:2px dashed #5789fa;outline-offset:-10px;z-index:3;pointer-events:none}
+#anPreview .status{gap:6px;font-size:.823rem;flex-wrap:nowrap;padding-block:5px}
+#anHint{overflow-wrap:anywhere}
+#anSource{flex:none}
+#anSource.anDemo,#anNote{color:#975003;background:#fff5df;padding:3px 8px;border-radius:6px;font-size:.8rem}
+#anValues{display:grid;grid-template-columns:repeat(4,1fr)}
+#anValues>div{padding-left:clamp(10px,1.5vw,24px);border-left:1px solid var(--line);min-width:0}
+#anValues>div:first-child{border:none;padding:0}
+#anValues span{color:#5e6f87;font-size:.87rem;display:block;margin-bottom:4px}
+#anValues strong{font:600 clamp(1.15rem,1.85vw,1.95rem)/1.2 Arial,sans-serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+#anValues>div:first-child strong{color:var(--blue)}
+#anValues small{font-size:.8rem;color:var(--sub);margin-left:5px;display:inline-block}
+#anMore{border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:4px 11px;flex-wrap:wrap;padding-top:var(--anGap);font-size:.84rem;color:var(--sub)}
+#anMore b{font-weight:550;color:#2b4160}
+#anCompare{background:white;overflow:auto}
+#anCompare table{width:max-content;min-width:100%;font-size:.86rem}
+#anCompare :is(th,td){padding:8px 14px;max-width:236px;white-space:normal;overflow-wrap:anywhere;min-width:144px}
+#anCompare :is(th,td):first-child{position:sticky;left:0;background:#f4f7fc;color:#4b607f;min-width:115px}
+#anCompare th{z-index:1}
+#anCompare th:first-child{z-index:2}
+#anCompare button{max-width:100%;display:block;overflow:hidden;text-overflow:ellipsis;padding:5px 8px;margin-left:auto}
+#anCompare button[aria-pressed=true]{color:#fff;background:var(--blue)}
+#anInput{width:min(566px,95vw)}
+#anInput .dialogTop{z-index:2}
+.anForm{display:flex;flex-direction:column;gap:14px;padding:20px 24px}
+.anForm .row{gap:12px}
+.anForm p,#anDetected{color:var(--sub);font-size:.85rem}
+#anDetected:empty{display:none}
+#anDetected{color:#2256b0}
+#anCalibrate{display:grid;gap:12px}
+.anForm select{appearance:auto;padding-inline:10px}
+#anText,#anFileName{font:13px/1.5 ui-monospace,Consolas,monospace;color:var(--text);overflow-wrap:anywhere}
+#anText{border:1px solid #cbd6e6;border-radius:8px;background:#f9fbfe;padding:10px;width:100%;height:112px;resize:vertical;white-space:pre;outline-color:var(--blue)}
+.anExamples{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.anExamples pre{font:12px/1.65 monospace;margin:3px 0}
+@media(min-width:900px) and (max-width:1310px){
+ #edition,.actions .bare span,.actions .separator{display:none}
+ .categories{gap:clamp(12px,1.6vw,20px);margin-left:24px}
+ .categories button{font-size:.94rem;gap:6px}
+}
+@media(min-width:900px) and (max-width:1090px){
+ .categories i,#anModes i{display:none}
+ .categories{margin-left:17px;gap:14px}
+ .categories button{font-size:.9rem}
+ .actions .outline span{display:none}
+ .actions .outline{padding-inline:10px}
+ .actions .primary{padding-inline:12px}
+ #anPage{grid-template-columns:290px minmax(0,1fr)}
+ #anPage .anBox{padding-inline:14px}
+ #anMore,#anPreview .status{font-size:.77rem}
+ #anValues small{font-size:.73rem}
+}
+@media(min-width:900px) and (max-height:805px){
+ #anPage{--anGap:clamp(8px,1.25dvh,10px);--anPad:clamp(9px,1.52dvh,13px);--h:clamp(29px,4.6dvh,36px)}
+ #anPage h2:not(#anStart h2){font-size:1rem}
+ #anSettings .box{margin-top:3px}
+ #anCoverage strong{margin-bottom:1px}
+ #anRegion .segments button{height:25px}
+ #anStart>svg{max-height:12dvh}
+}
+@media(min-width:900px) and (max-height:680px){
+ #anPage{--anGap:6px;--anPad:7px;--h:28px;--gap:7px}
+ #anPage .anBox{padding-inline:14px}
+ #anSamples h2,#anSamples #anUnits,#anStart>svg,#anValues span{margin:0}
+ #anSamples>.between{display:none}
+ #anCoverage strong{display:inline-block;margin-right:5px;font-size:.92rem}
+ #anStart>svg{max-height:10dvh}
+ #anPage .viewHead{min-height:38px}
+ #anPage .status{min-height:28px}
+}
+@media(max-width:899px){
+ #anWork{grid-row:1}
+ #anPreview{flex:none;height:clamp(410px,65dvh,600px)}
+ #anSettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:visible}
+ #anRegion{grid-column:2;grid-row:1/3}
+ #anSettings .anBox{justify-content:space-between}
+}
+@media(max-width:730px){
+ #anSettings{display:flex}
+ #anPage{--anGap:10px}
+ #anPreview{height:clamp(390px,59dvh,520px)}
+ #anPreview .viewHead,#anPreview .status{padding-inline:10px}
+ #anModes{gap:clamp(8px,2.5vw,18px);flex:auto;justify-content:space-between}
+ #anModes button{font-size:.83rem;padding:0}
+ #anModes i,#anSavePlot i{display:none}
+ #anSavePlot{font-size:.75rem;padding:0}
+ #anSource.anDemo{font-size:.73rem}
+ #anStart p{font-size:.82rem}
+ #anStart>div{gap:7px}
+ #anStart>div button{padding:0 10px;font-size:.82rem}
+ #anValues{grid-template-columns:repeat(2,1fr);gap:10px}
+ #anValues>div:nth-child(3){border:none;padding:0}
+ #anMore{display:grid;grid-template-columns:auto auto;font-size:.78rem}
+ #anPreview .status{font-size:.76rem;line-height:1.4}
+ .anForm{padding:14px}
+ .anForm select{font-size:.87rem;padding-inline:6px}
+}
+@media(max-width:480px){
+ .categories{gap:6px}
+ .categories button{font-size:clamp(.73rem,3.62vw,.92rem);flex:auto}
+ #anPreview .viewHead{gap:8px;min-height:45px}
+ #anPreview .status{flex-wrap:wrap;min-height:55px}
+ #anPreview .status span{max-width:100%}
+ #anStart h2{font-size:1rem}
+}
+#anRaw{margin:0;max-height:112px;overflow:auto;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#f8faff;font-size:12px;color:var(--text)}
+.anInspect{gap:5px;flex-wrap:wrap}
+.anInspect label{margin-left:auto;font-size:.82rem}
+#anSkip{height:31px;border:1px solid #cbd6e6;border-radius:6px;text-align:center;width:54px}
+#anSkip:focus{border-color:var(--blue)}
+@media(min-width:900px) and (min-height:806px) and (max-height:850px){
+ #anPage{--anGap:12px;--anPad:14px}
+}
+@media(min-width:900px) and (min-height:681px) and (max-height:735px){
+ #anPage{--anGap:8px;--anPad:9px}
+ #anSamples>.between{display:none}
+}
+@media(max-width:370px){
+ #anExport i{display:none}
+ #anModes{gap:4px}
+ #anModes button{font-size:.78rem}
+}
 
 </style>
 
@@ -789,6 +953,7 @@ body:has(.miFull){overflow:hidden}
     <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
     <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
     <button id="goMirror" aria-controls="miPage" aria-pressed="false"><i data-i="mirror"></i>椭球反射镜</button>
+    <button id="goAnalysis" aria-controls="anPage" aria-pressed="false"><i data-i="pulse"></i>仿真分析</button>
   </div>
   <div class="actions" id="lensActions">
     <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
@@ -820,6 +985,11 @@ body:has(.miFull){overflow:hidden}
     <button class="outline" id="miLoad" aria-label="导入组合模型 JSON"><i data-i="upload"></i><span>导入</span></button>
     <input id="miFile" type="file" accept=".json,application/json" hidden>
     <button class="primary" id="miExport" aria-haspopup="dialog"><i data-i="download"></i>导出模型</button>
+  </div>
+  <div class="actions" id="anActions" hidden>
+    <button class="bare" id="anHelp" aria-label="仿真分析使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <button class="outline" id="anLoad" aria-label="导入网格"><i data-i="upload"></i><span>导入网格</span></button>
+    <button class="primary" id="anExport"><i data-i="download"></i>导出分析</button>
   </div>
 </div></header>
 <main id="lensPage">
@@ -1055,6 +1225,115 @@ body:has(.miFull){overflow:hidden}
     </section>
   </div>
 </main>
+<main id="anPage" hidden>
+  <aside id="anSettings">
+    <section class="card anBox">
+      <div class="between"><h2><i data-i="layers"></i>接收器数据</h2><span class="anPill" id="anCount">0 / 6 组</span></div>
+      <div class="anChoose"><label class="box select"><select id="anSet" aria-label="当前数据组"></select><i data-i="chevron"></i></label><button class="outline" id="anDelete" aria-label="移除当前组" title="移除当前组"><i data-i="x"></i></button></div>
+      <div id="anDetail"></div>
+      <div class="row"><button class="outline" id="anAdd"><i data-i="plus"></i>添加文件</button><button class="outline" id="anPaste"><i data-i="table"></i>粘贴表格</button></div>
+    </section>
+    <section class="card anBox" id="anRegion">
+      <div class="between"><h2><i data-i="locate"></i>评价区域</h2><button class="formula" id="anReset" title="恢复直径 150 mm，中心归零"><i data-i="reset"></i>重置</button></div>
+      <div class="segments" id="anShapes">
+        <button data-shape="circle" aria-pressed="true">圆形</button><button data-shape="rect" aria-pressed="false">矩形</button><button data-shape="full" aria-pressed="false">全网格</button>
+      </div>
+      <label id="anCircle">直径 D<span class="box"><input type="number" id="anD" min="0" step="any" value="150"><em>mm</em></span></label>
+      <div class="row" id="anRect" hidden>
+        <label>宽度<span class="box"><input type="number" id="anW" min="0" step="any" value="150"><em>mm</em></span></label>
+        <label>高度<span class="box"><input type="number" id="anH" min="0" step="any" value="150"><em>mm</em></span></label>
+      </div>
+      <div class="row" id="anCenter">
+        <label>中心 X<span class="box"><input type="number" id="anX" step="any" value="0"><em>mm</em></span></label>
+        <label>中心 Y<span class="box"><input type="number" id="anY" step="any" value="0"><em>mm</em></span></label>
+      </div>
+      <div class="between" id="anAim"><button id="anAlign">对准网格中心</button><button id="anPick" aria-pressed="false"><i data-i="locate"></i>图上选中心</button></div>
+      <div class="between anZero"><label for="anZero">零值处理</label><span class="box select"><select id="anZero"><option value="keep">计入零值</option><option value="omit">排除零值</option></select><i data-i="chevron"></i></span></div>
+      <div id="anProblem" class="errors" role="alert" hidden></div>
+    </section>
+    <section class="card anBox" id="anSamples">
+      <div class="between"><h2><i data-i="grid"></i>区域采样</h2><span id="anUnits"></span></div>
+      <div id="anCoverage"></div>
+    </section>
+  </aside>
+  <div id="anWork">
+    <section class="card" id="anPreview">
+      <div class="viewHead">
+        <nav id="anModes" aria-label="分析视图">
+          <button data-view="heat" aria-pressed="true"><i data-i="grid"></i>热图</button>
+          <button data-view="surface" aria-pressed="false"><i data-i="cube"></i>三维</button>
+          <button data-view="horizontal" aria-pressed="false">水平</button>
+          <button data-view="vertical" aria-pressed="false">垂直</button>
+          <button data-view="radial" aria-pressed="false">径向</button>
+          <button data-view="compare" aria-pressed="false"><i data-i="table"></i>对比</button>
+        </nav>
+        <div class="tools"><button id="anSavePlot" title="保存图表 PNG" aria-label="保存图表 PNG"><i data-i="download"></i>PNG</button></div>
+      </div>
+      <div class="stage" id="anStage">
+        <div id="anStart">
+          <svg viewBox="0 0 220 125" aria-hidden="true">
+            <defs>
+              <pattern id="anMesh" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H10" stroke="#abc9ff" fill="none" stroke-width="1.2"/></pattern>
+              <linearGradient id="anPaper" x2=".8" y2="1"><stop stop-color="#fcfeff"/><stop offset="1" stop-color="#daebff"/></linearGradient>
+            </defs>
+            <g transform="translate(110,63) scale(1,.59) rotate(-36)">
+              <rect x="-61" y="-50" width="122" height="125" rx="8" fill="#dceaff" stroke="#9cbbf7" stroke-width="1.6"/>
+              <rect x="-70" y="-62" width="140" height="124" rx="8" fill="url(#anPaper)" stroke="#79a6fd" stroke-width="2"/>
+              <path fill="url(#anMesh)" d="M-60-55H60V55H-60Z"/>
+              <circle r="48" stroke="#296af5" stroke-dasharray="6 4" stroke-width="2.4" fill="#4088ff10"/>
+              <path d="M-78 0H78M0-75V75" stroke="#4787ff" stroke-width="1.6"/>
+            </g>
+            <path d="M110 62V8" stroke="#2465ec" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <circle cx="110" cy="62" r="4" fill="#2465ec"/>
+            <g stroke="#2465ec" stroke-width="2" fill="none" stroke-linecap="round"><path d="M31 30h9m-4.5-4.5v9M184 86h8m-4-4v8"/></g>
+          </svg>
+          <h2>导入 LightTools 接收器网格</h2>
+          <p>将 CSV、TXT 或 TSV 拖到这里，或从 Excel 粘贴数据</p>
+          <div><button class="primary" id="anOpen"><i data-i="upload"></i>选择网格文件</button><button id="anExample" class="outline">查看数学算例</button></div>
+          <button id="anFormat">查看支持的表格格式 <i class="small" data-i="info"></i></button>
+        </div>
+        <canvas id="anPlot" hidden aria-label="接收器网格分析图"></canvas>
+        <div id="anCompare" hidden></div>
+        <div id="anDrag" hidden>松开以导入接收器网格</div>
+      </div>
+      <div class="status"><span id="anHint"></span><span id="anSource"></span></div>
+    </section>
+    <section class="card anBox" id="anResults">
+      <div class="between"><h2><i data-i="pulse"></i>区域统计</h2><button id="anInfo" class="formula"><i data-i="info"></i>指标说明</button></div>
+      <div id="anValues"></div>
+      <div id="anMore"></div>
+      <div id="anNote" role="status" hidden></div>
+    </section>
+  </div>
+</main>
+<input type="file" id="anFile" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple hidden>
+<dialog id="anInput" aria-labelledby="anTitle">
+  <div class="dialogTop"><h2 id="anTitle">导入接收器数据</h2><button class="bare" id="anClose" aria-label="关闭网格导入"><i data-i="x"></i></button></div>
+  <div class="anForm">
+    <div id="anFileName"></div>
+    <pre id="anRaw" hidden></pre>
+    <textarea id="anText" spellcheck="false" aria-label="粘贴网格数据" placeholder="粘贴含列名的 X、Y、辐照度三列，或复制整块数值矩阵"></textarea>
+    <div class="between anInspect"><span id="anDetected"></span><label>跳过开头 <input id="anSkip" type="number" step="1" min="0" max="9999" value="0" aria-label="跳过开头行数"> 行</label></div>
+    <div class="row">
+      <label>网格格式<span class="box"><select id="anKind">
+        <option value="auto">自动识别</option><option value="xyz">X、Y、数值列</option><option value="axis">含首行首列坐标</option><option value="matrix">纯数值矩阵</option>
+      </select></span></label>
+      <label>原始数值单位<span class="box"><select id="anUnit"><option value="">请选择单位</option></select></span></label>
+    </div>
+    <label id="anAxis">坐标单位（按格心读取）<span class="box"><select id="anCoord"><option value="">请选择坐标单位</option><option>mm</option><option>cm</option><option>m</option><option>µm</option></select></span></label>
+    <div id="anCalibrate" hidden>
+      <div class="row">
+        <label>接收器全宽 X<span class="box"><input type="number" step="any" min="0" id="anWidth" placeholder="实际宽度"><em>mm</em></span></label>
+        <label>接收器全高 Y<span class="box"><input type="number" step="any" min="0" id="anHeight" placeholder="实际高度"><em>mm</em></span></label>
+      </div>
+      <label>原点在接收器中心，列从左至右沿 +X 排列<span class="box"><select id="anFirst"><option value="top">首行在上方（+Y）</option><option value="bottom">首行在下方（−Y）</option></select></span></label>
+    </div>
+    <p>同批文件共用以上设置。请核对单位，未知标定可选「相对值」。空格分隔的缺失格请写 NA，零值请写 0。</p>
+    <div class="errors" id="anError" role="alert" hidden></div>
+  </div>
+  <div class="placeActions"><button class="outline" id="anCancel">取消</button><button class="primary" id="anApply">导入并分析</button></div>
+</dialog>
+
 <dialog id="arcDialog" aria-labelledby="arcTitle">
   <div class="dialogTop"><h2 id="arcTitle">双柱一球 · 尺寸与功率比</h2><button id="arcClose" aria-label="关闭组合参数"><i data-i="x"></i></button></div>
   <div class="placeBody">
@@ -3422,6 +3701,749 @@ function initMirror({modal,toast,storage,lamp}){
 
 return {initMirror}
 })();
+const {gridUnits,decodeGrid,inspectGrid,parseGrid,gridDemo,gridRegion,inRegion,gridStats,gridProfile,gridCSV}=(()=>{
+// Receiver samples are cell averages at their centres. Internal axes increase in mm.
+const cap=1048576
+const units={'W/m²':1,'mW/cm²':10,'W/cm²':1e4,'W/mm²':1e6,'mW/mm²':1e3,'mW/m²':.001,'µW/cm²':.01,'lx':null,'相对值':null}
+const gridUnits=Object.keys(units)
+const scales={mm:1,cm:10,m:1000,'µm':.001}
+function check(ok,msg){if(!ok)throw Error(msg)}
+function num(s){
+  check(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eEdD][+-]?\d+)?$/.test(s),'无法读取数值「'+String(s).slice(0,36)+'」')
+  const n=Number(s.replace(/[dD]/,'e'))
+  check(Number.isFinite(n)&&Math.abs(n)<=1e100,'数值超出可计算范围')
+  return n
+}
+function sample(s){
+  if(/^(?:|na|n\/a|nan|null|--|—|#n\/a)$/i.test(s))return NaN
+  const n=num(s)
+  check(n>=0,'检测到负值，请核对列顺序和网格类型')
+  return n
+}
+function fields(line){
+  let a
+  if(/[,;，]/.test(line))a=line.split(/[,;，]/)
+  else if(line.includes('\t'))a=line.split('\t')
+  else a=line.trim().split(/\s+/)
+  return a.map(v=>v.trim().replace(/^"(.*)"$/,'$1').trim())
+}
+function record(t){
+  return /^(?:[+-]?(?:\d|\.\d)|(?:na|n\/a|nan|null|--|—|#n\/a)?(?:$|[\s,;，]))/i.test(t)
+}
+function decodeGrid(bytes){
+  const b=new Uint8Array(bytes)
+  if(b[0]===255&&b[1]===254)return new TextDecoder('utf-16le').decode(b)
+  if(b[0]===254&&b[1]===255)return new TextDecoder('utf-16be').decode(b)
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}
+  catch{return new TextDecoder('gb18030').decode(b)}
+}
+function readTable(text){
+  check(typeof text==='string'&&text.length<=32*1024*1024,'每个文件最多 32 MB')
+  check(!/\0|LT_RDF_VERSION|LT_STARTOFDATA|power_fraction|wavelength_nm|^PK\u0003|^\s*[{<]|^.*(?:direction.cosine|ray_number|^ray_id)/im.test(text),'请导入接收器网格文本。工程、光线、Excel 工作簿请先转换为网格表。')
+  const lines=text.replace(/^\uFEFF/,'').split(/\r\n?|\n/)
+  const header=[],rows=[]
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i],t=raw.trim()
+    if(!t&&!/^\t+$/.test(raw))continue
+    if(/^(?:#(?!N\/A)|!|\/\/)/i.test(t)){if(!rows.length)header.push(t);continue}
+    const a=fields(raw)
+    if(!rows.length)check(!/^(?:inf(?:inity)?|err|invalid|\*+|#value!|#ref!)$/i.test(a[0]),'首行存在非法数值，请核对数据')
+    if(!rows.length&&(!record(a[0])||(!a[0]&&!a.slice(1).every(record)))){
+      header.push(raw);continue
+    }
+    check(!rows.length||a.length===rows[0].length,'第 '+(i+1)+' 行的列数与首行不一致，请移除说明行或检查分隔符')
+    check(a.length*(rows.length+1)<=cap*3+4096,'网格过大，请减少网格数量')
+    rows.push(a)
+  }
+  check(rows.length>1&&rows[0].length>1,'未找到二维网格。请粘贴至少 2 行、2 列数据。')
+  const title=header.at(-1)?.replace(/^\s*#\s*/,'')||''
+  const labels=fields(title.replace(/([a-zA-Z])\s+(?=[[(])/g,'$1')),axisTitle=/^(?:y[\\\/]x|x[\\\/]y|x|y|mm|cm|m|µm)\b/i.test(labels[0])&&labels.slice(1).every(record)&&labels.length>=3
+  const order=['x','y','e'].map((k,i)=>labels.findIndex(s=>i<2?new RegExp('^'+k+'(?:$|[^a-z])','i').test(s):/^(?:e(?:$|[^a-z])|value|cellvalue|irradiance|illuminance|辐照度|照度|数值|z$)/i.test(s)))
+  const xyz=labels.length>=3&&order.every(n=>n>=0)
+  check(!xyz||labels.length===rows[0].length,'坐标列表头与数据列数不匹配，请检查单位和分隔符')
+  if(axisTitle){
+    check(rows[0].length===labels.length,'首行 X 坐标数与每行数据列数不一致')
+    rows.unshift(['',...labels.slice(1)])
+  }
+  const axis=axisTitle||(rows.length>2&&rows[0].length>2&&!rows[0][0]&&rows[0].slice(1).every(v=>v!==''))
+  const guess=xyz?'xyz':axis?'axis':rows[0].length===3?'choose':'matrix'
+  const meta=header.join('\n').replace(/μ/g,'µ').replace(/\^?2/g,'²').replace(/\buW/g,'µW').replace(/\b(µ?m?W)\s*\/\s*/g,'$1/')
+  const hints=gridUnits.filter(u=>u==='lx'?/\blux\b|\blx\b/i.test(meta):u==='相对值'?/relative|normalized|相对值/i.test(meta):new RegExp('(?:^|[^a-zA-Zµ])'+u.replace('/','\\s*/\\s*')).test(meta))
+  const lengths=[...new Set([...meta.matchAll(/(?:^|[\s,;_[(])([cµm]?m)(?![a-zA-Z²])/gi)].map(m=>m[1].toLowerCase().replace('μ','µ')))]
+  return {rows,axisTitle,order:xyz?order:[0,1,2],xyz,guess,unit:hints.length===1?hints[0]:'',coord:lengths.length===1?lengths[0]:'',hints,lengths}
+}
+function inspectGrid(text){
+  const {rows,guess,unit,coord,hints,lengths}=readTable(text)
+  return {guess,unit,coord,hints,lengths,shape:rows[0].length+' 列 × '+rows.length+' 行'}
+}
+function axisInfo(vals,k,scale){
+  check(vals.length>=2&&vals.length<=16384,k+' 轴需有 2 至 16384 个位置')
+  const step=(vals.at(-1)-vals[0])/(vals.length-1)
+  check(Math.abs(step*scale)>=1e-9&&Math.abs(step*scale)<=1e9&&Math.abs(vals[0]*scale)<=1e10,k+' 轴步长或坐标无效')
+  check(vals.every((v,i)=>Math.abs(v-(vals[0]+step*i))<=Math.abs(step)*.001),k+' 轴需严格单调、等间距，不能有重复坐标')
+  return {start:Math.min(vals[0],vals.at(-1))*scale,step:Math.abs(step)*scale,flip:step<0}
+}
+function parseGrid(text,options={}){
+  const t=readTable(text),rows=t.rows
+  const kind=options.kind&&options.kind!=='auto'?options.kind:t.guess
+  const rawUnit=options.unit||t.unit,coord=options.coord||t.coord
+  check(gridUnits.includes(rawUnit),'请选择数值单位。未知标定请用相对值。')
+  check(!t.hints.length||(t.hints.length===1&&rawUnit===t.unit),'表头数值单位与设置不符或存在多种单位，请核实表头后分开导入')
+  check(['matrix','axis','xyz'].includes(kind),'三列无标题数据有歧义，请选三列坐标或纯矩阵')
+  check(!t.axisTitle||kind==='axis','首行已标明坐标，请选含首行首列坐标')
+  check(!t.xyz||kind==='xyz','表头含 X、Y、数值列，请选坐标列格式')
+  const factor=units[rawUnit]??1,unit=units[rawUnit]==null?rawUnit:'W/m²'
+  let nx,ny,x0,y0,dx,dy,v
+  function allocate(){
+    check(nx>=2&&ny>=2&&nx<=16384&&ny<=16384&&nx*ny<=cap,'请用至少 2 × 2 的网格，每轴最多 16384 点、总计不超过 1,048,576 点')
+    v=new Float64Array(nx*ny).fill(NaN)
+  }
+  if(kind==='matrix'){
+    nx=rows[0].length;ny=rows.length;allocate()
+    const w=Number(options.width),h=Number(options.height)
+    check(w>0&&h>0&&w<=1e9&&h<=1e9&&w/nx>=1e-9&&h/ny>=1e-9,'请填写接收器实际全宽和全高，单位 mm')
+    dx=w/nx;dy=h/ny;x0=(dx-w)/2;y0=(dy-h)/2
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)v[(options.bottom?j:ny-1-j)*nx+i]=sample(rows[j][i])*factor
+  }else{
+    check(Object.hasOwn(scales,coord),'请选择坐标单位')
+    check(!t.lengths.length||(t.lengths.length===1&&coord===t.coord),'表头坐标单位与设置不符，请统一坐标单位后导入')
+    const [xi,yi,ei]=t.order
+    if(kind==='xyz')check(t.xyz?Math.max(xi,yi,ei)<rows[0].length:rows[0].length===3,'请使用 X、Y、数值三列，或提供带列名的表头')
+    const sorted=k=>Array.from(new Set(rows.map(a=>num(a[k])))).sort((a,b)=>a-b)
+    const xs=kind==='xyz'?sorted(xi):rows[0].slice(1).map(num)
+    const ys=kind==='xyz'?sorted(yi):rows.slice(1).map(a=>num(a[0]))
+    nx=xs.length;ny=ys.length;allocate()
+    const x=axisInfo(xs,'X',scales[coord]),y=axisInfo(ys,'Y',scales[coord])
+    x0=x.start;y0=y.start;dx=x.step;dy=y.step
+    if(kind==='xyz'){
+      const map=a=>new Map(a.map((n,i)=>[n,i]))
+      const mx=map(xs),my=map(ys),used=new Uint8Array(nx*ny)
+      for(const a of rows){
+        const idx=my.get(num(a[yi]))*nx+mx.get(num(a[xi]))
+        check(!used[idx],'检测到重复的 X、Y 坐标。每格只允许一个值。')
+        used[idx]=1;v[idx]=sample(a[ei])*factor
+      }
+    }else for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      v[(y.flip?ny-1-j:j)*nx+(x.flip?nx-1-i:i)]=sample(rows[j+1][i+1])*factor
+    }
+  }
+  let peak=-Infinity,missing=0
+  for(const e of v)if(Number.isNaN(e))missing++;else peak=Math.max(e,peak)
+  check(peak>=0,'网格没有可用数值')
+  return {nx,ny,x0,y0,dx,dy,v,peak,missing,unit,rawUnit,kind,coord:kind==='matrix'?'mm':coord}
+}
+function gridDemo(){
+  // Synthetic super-Gaussian only. Never label this as traced or measured.
+  const nx=121,ny=101,x0=-120,y0=-100,dx=2,dy=2,v=new Float64Array(nx*ny)
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x=x0+dx*i,y=y0+dy*j,r2=((x-4)/89)**2+((y+3)/86)**2
+    v[j*nx+i]=1000*Math.exp(-(r2**5))*(1+.038*Math.cos(.12*x)*Math.cos(.12*y))
+  }
+  return {nx,ny,x0,y0,dx,dy,v,peak:1038,missing:0,unit:'W/m²',rawUnit:'W/m²',kind:'matrix',coord:'mm',demo:true,name:'超高斯数学算例'}
+}
+function gridRegion(g,r){
+  const w=g.nx*g.dx,h=g.ny*g.dy,cx=g.x0+(g.nx-1)*g.dx/2,cy=g.y0+(g.ny-1)*g.dy/2
+  const full=r.shape==='full',circle=r.shape==='circle'
+  const x=full?cx:+r.x,y=full?cy:+r.y,a=full?w/2:(circle?r.d:r.w)/2,b=full?h/2:(circle?r.d:r.h)/2
+  check((circle||full||r.shape==='rect')&&[x,y,a,b].every(n=>Number.isFinite(n)&&Math.abs(n)<=1e12)&&a>0&&b>0,'请填写有效的中心坐标和正的评价尺寸')
+  const outside=Math.abs(cx-x)+a>w*.5+g.dx*1e-7||Math.abs(cy-y)+b>h*.5+g.dy*1e-7
+  return {x,y,a,b,full,circle,outside,omit:!!r.omit}
+}
+function inRegion(p,x,y){
+  if(p.full)return true
+  const u=Math.abs(x-p.x)/p.a,v=Math.abs(y-p.y)/p.b
+  return (p.circle?u*u+v*v:Math.max(u,v))<=1+1e-10
+}
+function gridStats(g,r){
+  const p=gridRegion(g,r),{nx,ny,x0,y0,dx,dy,v}=g
+  let min=Infinity,max=-Infinity,n=0,zeros=0,missing=0,sum=0,sx=0,sy=0,total=0
+  const indices=new Uint32Array(v.length)
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const x=x0+i*dx,y=y0+j*dy
+    if(!inRegion(p,x,y))continue
+    total++
+    const k=j*nx+i,e=v[k]
+    if(Number.isNaN(e)){missing++;continue}
+    if(!e){zeros++;if(p.omit)continue}
+    min=Math.min(e,min);max=Math.max(e,max)
+    sum+=e;sx+=(x-p.x)*e;sy+=(y-p.y)*e
+    indices[n++]=k
+  }
+  const area=dx*dy*1e-6
+  const power=g.unit==='W/m²'&&total>missing?sum*area:null
+  const avg=n?sum/n:null,nu=max>0?(max-min)/(max+min)*100:null
+  let cx=null,cy=null,offset=null,d80=null
+  if(sum>0){
+    cx=p.x+sx/sum;cy=p.y+sy/sum;offset=Math.hypot(sx/sum,sy/sum)
+    const distance=new Float64Array(v.length),ids=indices.subarray(0,n)
+    for(const k of ids)distance[k]=(x0+k%nx*dx-cx)**2+(y0+Math.floor(k/nx)*dy-cy)**2
+    ids.sort((a,b)=>distance[a]-distance[b])
+    let acc=0
+    for(const k of ids){
+      acc+=v[k]
+      if(acc>=.8*sum){d80=2*Math.sqrt(distance[k]);break}
+    }
+  }
+  const messages=[]
+  if(p.outside)messages.push('超出网格，仅统计交集')
+  if(missing)messages.push('含缺失，仅统计已知值')
+  if(!total)messages.push('区域内无格心')
+  else if(!n)messages.push('无有效样本')
+  else if(!sum)messages.push('全零，不均匀度与光斑未定义')
+  else if(n===1)messages.push('仅一个有效网格')
+  if(p.omit&&zeros)messages.push('已排除零值')
+  return {p,n,total,missing,zeros,avg,min:n?min:null,max:n?max:null,power,nu,cx,cy,offset,d80,note:messages.join(' · ')}
+}
+function gridProfile(g,p,mode){
+  const {nx,ny,x0,y0,dx,dy,v}=g,radial=mode==='radial',horizontal=mode==='horizontal'
+  const axis=horizontal?'X':radial?'R':'Y',out=[]
+  const row=Math.round((p.y-y0)/dy),col=Math.round((p.x-x0)/dx)
+  const line=horizontal?y0+row*dy:x0+col*dx
+  const width=Math.max(dx,dy),bins=new Map()
+  function value(k){
+    const e=v[k]
+    return Number.isNaN(e)||(!e&&p.omit)?null:e
+  }
+  if(radial){
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const x=x0+i*dx,y=y0+j*dy
+      if(!inRegion(p,x,y))continue
+      const k=Math.floor(Math.hypot(x-p.x,y-p.y)/width),e=value(j*nx+i)
+      if(!bins.has(k))bins.set(k,{sum:0,n:0})
+      const b=bins.get(k)
+      if(e!=null){b.sum+=e;b.n++}
+    }
+    const keys=Array.from(bins.keys()).sort((a,b)=>a-b)
+    let prev
+    for(const k of keys){
+      if(prev!=null&&k>prev+1)out.push({u:(prev+1.5)*width,e:null,n:0})
+      const b=bins.get(k)
+      out.push({u:(k+.5)*width,e:b.n?b.sum/b.n:null,n:b.n})
+      prev=k
+    }
+  }else{
+    for(let k=0;k<(horizontal?nx:ny);k++){
+      const i=horizontal?k:col,j=horizontal?row:k,x=x0+i*dx,y=y0+j*dy
+      if(i<0||i>=nx||j<0||j>=ny||!inRegion(p,x,y))continue
+      const e=value(j*nx+i)
+      out.push({u:horizontal?x:y,e,n:e==null?0:1})
+    }
+  }
+  return {axis,line:radial?null:line,width:radial?width:null,out}
+}
+function csvRow(values){
+  return values.map(v=>{
+    if(v==null)return ''
+    if(typeof v==='number')return String(v)
+    const s=String(v).replace(/[\r\n\t]/g,' ')
+    return '"'+(/^\s*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+  }).join(',')
+}
+function gridCSV(groups,mode='summary'){
+  const rows=[]
+  if(mode==='summary')rows.push(csvRow(['组','数据','来源','输入单位','统计单位','网格列','网格行','左下格心X_mm','左下格心Y_mm','步长X_mm','步长Y_mm','区域','中心X_mm','中心Y_mm','宽或直径_mm','高_mm','零值','总格数','有效格数','零值格','缺失格','不均匀度_pct','均值','最小','最大','已知格功率_W','质心X_mm','质心Y_mm','偏移_mm','D80_mm','备注']))
+  else rows.push(csvRow(['组','数据','来源','统计单位','截面轴','固定坐标_mm','环宽_mm','位置_mm','数值','有效格数','区域','中心X_mm','中心Y_mm','宽或直径_mm','高_mm','零值','备注']))
+  for(const [index,{g,s}] of groups.entries()){
+    const {p}=s,tag=[index+1,g.name,g.demo?'数学算例 · 非追迹':'用户导入'],region=[p.full?'全网格':p.circle?'圆形':'矩形',p.x,p.y,p.a*2,p.b*2,p.omit?'排除':'计入']
+    if(mode==='summary'){
+      rows.push(csvRow([...tag,g.rawUnit,g.unit,g.nx,g.ny,g.x0,g.y0,g.dx,g.dy,...region,s.total,s.n,s.zeros,s.missing,s.nu,s.avg,s.min,s.max,s.power,s.cx,s.cy,s.offset,s.d80,s.note]))
+    }else for(const key of ['horizontal','vertical','radial']){
+      const l=gridProfile(g,p,key)
+      for(const q of l.out)rows.push(csvRow([...tag,g.unit,l.axis,l.line,l.width,q.u,q.e,q.n,...region,s.note]))
+    }
+  }
+  return '\uFEFF'+rows.join('\r\n')+'\r\n'
+}
+
+return {gridUnits,decodeGrid,inspectGrid,parseGrid,gridDemo,gridRegion,inRegion,gridStats,gridProfile,gridCSV}
+})();
+const {gridNumber,plotGrid}=(()=>{
+
+
+const ink='#455875',muted='#cdd8e8',blue='#235fea'
+const ramp=['#211750','#303da1','#166cd5','#0ca5c9','#29c29e','#addd59','#ffe459','#ffa32e','#f35b2a','#b51e43']
+const rgb=ramp.map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)))
+const palette=Array.from({length:256},(_,j)=>{
+  const a=j/255*(ramp.length-1),i=Math.min(Math.floor(a),ramp.length-2)
+  return rgb[i].map((v,k)=>Math.round(v+(rgb[i+1][k]-v)*(a-i)))
+})
+const colors=palette.map(c=>'rgb('+c.join(',')+')')
+const rasters=new WeakMap(),meshes=new WeakMap()
+function gridNumber(x,n=5){
+  if(x==null||!Number.isFinite(x))return '—'
+  if(x===0)return '0'
+  return Math.abs(x)>=1e5||Math.abs(x)<1e-3?x.toExponential(Math.max(1,n-2)):String(+x.toPrecision(n))
+}
+const fmt=gridNumber
+function text(c,t,x,y,align='center',color=ink){
+  c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y)
+}
+function path(c,pts,color,width=1,fill=false){
+  c.beginPath()
+  for(const [x,y] of pts)c.lineTo(x,y)
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  c.lineWidth=width;c.strokeStyle=color;c.stroke()
+}
+function legend(c,g,x,y,h){
+  const grad=c.createLinearGradient(x,y+h,x,y)
+  ramp.forEach((color,i)=>grad.addColorStop(i/(ramp.length-1),color))
+  c.fillStyle=g.peak?grad:ramp[0];c.fillRect(x,y,11,h)
+  text(c,g.unit,x-3,y-16,'left')
+  for(let i=0;i<=4;i++)text(c,fmt(g.peak*i/4,4),x+16,y+h-h*i/4,'left')
+}
+function raster(g){
+  if(rasters.has(g))return rasters.get(g)
+  const a=document.createElement('canvas')
+  a.width=g.nx;a.height=g.ny
+  const ctx=a.getContext('2d'),im=ctx.createImageData(g.nx,g.ny)
+  for(let j=0;j<g.ny;j++)for(let i=0;i<g.nx;i++){
+    const v=g.v[(g.ny-1-j)*g.nx+i],k=(j*g.nx+i)*4
+    im.data.set(Number.isNaN(v)?[194,201,214]:palette[Math.round(v/(g.peak||1)*255)],k)
+    im.data[k+3]=255
+  }
+  ctx.putImageData(im,0,0);rasters.set(g,a)
+  return a
+}
+function heat(c,w,h,g,s){
+  const {x0,y0,dx,dy,nx,ny}=g,{p}=s
+  const width=nx*dx,height=ny*dy,xmin=x0-dx/2,ymin=y0-dy/2
+  const left=w<450?47:66,right=w<450?80:124
+  const z=Math.min((w-left-right)/width,(h-68)/height)
+  const x=left+(w-left-right-width*z)/2,y=30+(h-68-height*z)/2,W=width*z,H=height*z
+  const X=a=>x+(a-xmin)*z,Y=b=>y+H-(b-ymin)*z
+  c.imageSmoothingEnabled=false;c.drawImage(raster(g),x,y,W,H)
+  c.strokeStyle='#bbc8de';c.lineWidth=1;c.strokeRect(x-.5,y-.5,W+1,H+1)
+  text(c,'Y (mm)',x,y-15)
+  text(c,'X (mm)',x+W/2,y+H+30)
+  const xt=W<80?1:W<270?2:4,yt=H<70?1:H<170?2:4
+  for(let i=0;i<=xt;i++){
+    const u=x+W*i/xt
+    path(c,[[u,y+H],[u,y+H+4]],ink)
+    if(W>=44||!i)text(c,fmt(xmin+width*i/xt,4),u,y+H+14)
+  }
+  for(let j=0;j<=yt;j++){
+    const v=y+H-H*j/yt
+    path(c,[[x-4,v],[x,v]],ink)
+    if(H>=23||!j)text(c,fmt(ymin+height*j/yt,4),x-8,v,'right')
+  }
+  legend(c,g,Math.min(x+W+(w<450?12:34),w-66),Math.max(30,h*.17),h*.66)
+  c.save();c.beginPath();c.rect(x,y,W,H);c.clip()
+  if(!p.full){
+    c.beginPath()
+    if(p.circle)c.arc(X(p.x),Y(p.y),p.a*z,0,Math.PI*2)
+    else c.rect(X(p.x-p.a),Y(p.y+p.b),2*p.a*z,2*p.b*z)
+    c.lineWidth=3.2;c.strokeStyle='#0b22449e';c.stroke()
+    c.lineWidth=1.8;c.setLineDash([6,4]);c.strokeStyle='white';c.stroke();c.setLineDash([])
+  }
+  const u=X(p.x),v=Y(p.y)
+  for(const [color,size] of [['#10254b',3.5],['#fff',1.5]]){
+    path(c,[[u-8,v],[u+8,v]],color,size);path(c,[[u,v-8],[u,v+8]],color,size)
+  }
+  if(s.cx!=null){
+    c.beginPath();c.arc(X(s.cx),Y(s.cy),4,0,Math.PI*2)
+    c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='#10254b';c.fill()
+  }
+  c.restore()
+  return {hint:'十字为区域中心，圆点为光斑质心',hit:(u,v)=>{
+    const i=Math.floor((u-x)/W*nx),j=ny-1-Math.floor((v-y)/H*ny)
+    if(i<0||i>=nx||j<0||j>=ny)return
+    const a=x0+i*dx,b=y0+j*dy,e=g.v[j*nx+i]
+    return {x:a,y:b,label:'('+fmt(a)+', '+fmt(b)+') mm   ·   '+(Number.isNaN(e)?'缺失':fmt(e,7)+' '+g.unit)+'   ·   '+(inRegion(p,a,b)?'区内':'区外')}
+  }}
+}
+// Keep all samples for statistics. Aggregate large grids only for the 3D preview.
+function mesh(g){
+  if(meshes.has(g))return meshes.get(g)
+  const sx=Math.ceil(g.nx/100),sy=Math.ceil(g.ny/100),rows=[]
+  for(let j=0;j<g.ny;j+=sy){
+    const row=[]
+    for(let i=0;i<g.nx;i+=sx){
+      let sum=0,n=0
+      const mx=Math.min(i+sx,g.nx),my=Math.min(j+sy,g.ny)
+      for(let b=j;b<my;b++)for(let a=i;a<mx;a++){sum+=g.v[b*g.nx+a];n++}
+      row.push({x:((i+mx)-g.nx)*g.dx/2,y:((j+my)-g.ny)*g.dy/2,z:sum/n/(g.peak||1)})
+    }
+    rows.push(row)
+  }
+  const data={rows,sx,sy}
+  meshes.set(g,data);return data
+}
+function surface(c,w,h,g,angle){
+  const {rows,sx,sy}=mesh(g),A=Math.cos(angle),B=Math.sin(angle),a=g.nx*g.dx/2,b=g.ny*g.dy/2
+  const rw=a*Math.abs(A)+b*Math.abs(B),rh=a*Math.abs(B)+b*Math.abs(A)
+  const z=Math.min((w-165)/(2*rw),(h*.53-32)/(2*rh*.47)),lift=h*.33
+  const cx=(w-63)/2,cy=h*.54+lift/2
+  const q=(x,y,e=0)=>[cx+(x*A-y*B)*z,cy-(x*B+y*A)*z*.47-e*lift]
+  const loX=g.x0-g.dx/2,loY=g.y0-g.dy/2
+  for(let i=0;i<=8;i++){
+    path(c,[q(-a+i*a/4,-b),q(-a+i*a/4,b)],muted)
+    path(c,[q(-a,-b+i*b/4),q(a,-b+i*b/4)],muted)
+  }
+  const faces=[]
+  for(let j=1;j<rows.length;j++)for(let i=1;i<rows[j].length;i++){
+    const pts=[rows[j-1][i-1],rows[j-1][i],rows[j][i],rows[j][i-1]]
+    if(pts.some(p=>!Number.isFinite(p.z)))continue
+    faces.push({pts,d:pts[0].x*B+pts[0].y*A})
+  }
+  faces.sort((p,r)=>r.d-p.d)
+  for(const {pts} of faces){
+    const color=colors[Math.round(pts.reduce((s,p)=>s+p.z,0)*255/4)]
+    path(c,pts.map(p=>q(p.x,p.y,p.z)),'#122e5733',.6,color)
+  }
+  if(!faces.length)for(const row of rows)for(const p of row)if(Number.isFinite(p.z)){
+    path(c,[q(p.x,p.y),q(p.x,p.y,p.z)],colors[Math.round(p.z*255)],3)
+  }
+  const y=A>=0?-b:b,x=B>=0?-a:a
+  for(const [pt,label] of [[q(0,y),'X'],[q(x,0),'Y']]){
+    text(c,label+' (mm)',pt[0],pt[1]+16* (Math.abs(pt[0]-cx)>w*.23?-1:1),'center','#152b4c')
+  }
+  text(c,'X  '+fmt(loX,4)+' … '+fmt(loX+a*2,4)+' mm      Y  '+fmt(loY,4)+' … '+fmt(loY+b*2,4)+' mm',cx,14)
+  legend(c,g,w-69,h*.17,h*.65)
+  return {hint:'全网格 · 左右拖动旋转'+(sx>1||sy>1?' · 预览按 '+sx+'×'+sy+' 格取均值':'')+(g.missing?' · 缺失处留空':'')}
+}
+function profile(c,w,h,g,s,mode){
+  const l=gridProfile(g,s.p,mode),points=l.out
+  if(!points.length||!points.some(q=>q.n)){
+    text(c,'该截面无有效数据，请调整评价区域',w/2,h/2);return {hint:'无有效截面'}
+  }
+  const x=66,y=36,W=w-x-34,H=h-y-43
+  const max=points.reduce((m,p)=>Math.max(p.e||0,m),0)||1,lo=points[0].u,hi=points.at(-1).u
+  const X=u=>x+W*(hi===lo ? .5 : (u-lo)/(hi-lo)),Y=e=>y+H-H*e/max
+  text(c,g.unit,x,y-18)
+  text(c,l.axis+' (mm)',x+W/2,h-9)
+  const nx=w<450?3:6
+  for(let i=0;i<=nx;i++){
+    const u=lo+(hi-lo)*i/nx
+    if(hi===lo&&i)break
+    path(c,[[X(u),y],[X(u),y+H]],'#e0e7f1');text(c,fmt(u,4),X(u),y+H+16)
+  }
+  for(let i=0;i<=4;i++){
+    const e=max*i/4
+    path(c,[[x,Y(e)],[x+W,Y(e)]],muted);text(c,fmt(e,4),x-9,Y(e),'right')
+  }
+  let part=[]
+  function flush(){
+    if(!part.length)return
+    path(c,part,blue,2.2)
+    if(part.length<70)for(const [u,v] of part){c.beginPath();c.arc(u,v,3,0,2*Math.PI);c.fillStyle=blue;c.fill()}
+    part=[]
+  }
+  for(const {u,e} of points)if(e==null)flush();else part.push([X(u),Y(e)])
+  flush()
+  return {hint:mode==='radial'?'以评价中心分环 · 环宽 '+fmt(l.width)+' mm · 显示环均值':(mode==='horizontal'?'Y':'X')+' = '+fmt(l.line)+' mm · 取最近格心',hit:(u,v)=>{
+    if(u<x||u>x+W||v<y||v>y+H)return
+    const at=lo+(hi-lo)*(u-x)/W
+    let a=0,b=points.length-1
+    while(a<b){const j=(a+b)>>1;if(points[j].u<at)a=j+1;else b=j}
+    const p=a>0&&at-points[a-1].u<points[a].u-at?points[a-1]:points[a]
+    return {label:l.axis+' = '+fmt(p.u)+' mm   ·   '+(p.n?fmt(p.e,7)+' '+g.unit+'   ·   '+p.n+' 格':'无有效值')}
+  }}
+}
+function plotGrid(canvas,g,s,mode,angle){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1)
+  canvas.width=w*dpr;canvas.height=h*dpr
+  const c=canvas.getContext('2d')
+  c.scale(dpr,dpr);c.fillStyle='#f9fbfe';c.fillRect(0,0,w,h)
+  c.font=(w<450?10.5:12)+'px Arial, sans-serif'
+  if(w<235||h<120)return {hint:'请扩大绘图区'}
+  if(mode==='heat')return heat(c,w,h,g,s)
+  if(mode==='surface')return surface(c,w,h,g,angle)
+  return profile(c,w,h,g,s,mode)
+}
+
+return {gridNumber,plotGrid}
+})();
+const {initAnalysis}=(()=>{
+
+
+
+const $=id=>document.getElementById('an'+id)
+const f=gridNumber
+const format={xyz:'X、Y、数值列',axis:'含首行首列坐标',matrix:'纯数值矩阵',choose:'请选择三列坐标或纯矩阵'}
+const guide='<h3>准备接收器数据</h3><p>在 LightTools 完成追迹后，导出平面接收器的辐照度或照度网格，或复制数值表格。只读取规则直角网格，不能直接打开工程、光线文件或图片。分析在浏览器内完成，切换模块可保留数据，刷新或关闭会清空。</p>'+
+  '<h3>支持的三种排布</h3><p>下列小表只演示格式，数值为数学算例。逗号、制表符、分号或空格均可分隔。</p>'+
+  '<div class="math anExamples"><div>坐标列<pre>X(mm),Y(mm),E(W/m²)\n-1,1,2\n1,1,3\n-1,-1,4\n1,-1,5</pre></div><div>坐标矩阵<pre>Y/X,-1,1\n1,2,3\n-1,4,5</pre></div><div>纯矩阵<pre>2,3\n4,5</pre></div></div>'+
+  '<p>坐标为每格中心。矩阵首行给 X，首列给 Y。纯矩阵请填写接收器实际宽高并核实首行方向，不能用评价区尺寸替代。全行或全列缺测时请保留坐标并填 NA。每组不超过 32 MB、1,048,576 格。同批导入请使用相同格式和单位。</p>'
+const formulas='<h3>评价区域与零值</h3><p>按每格中心是否在区域内选取整格，包含边界。默认计入零值。排除零值会改变均值、极值和不均匀度，可能掩盖暗区。缺失格始终不参与统计。越界或缺测时，结果限于已知部分。</p>'+
+  '<div class="math">不均匀度 = (最大值 − 最小值) / (最大值 + 最小值) × 100%</div>'+
+  '<p>越小表示越均匀。全零或无有效样本时显示「—」。这是网格统计，不判定标准等级。</p>'+
+  '<h3>功率与光斑</h3><p>辐照度统一为 W/m²，已知格功率之和为 ΣE × Δx × Δy × 10⁻⁶ W，步长以 mm 计。照度 lx 或相对值不推算瓦数。</p>'+
+  '<p>以区域内数值加权计算质心。偏移为质心到评价中心的距离。D80 是以质心为圆心、累计权重达到区域内总量 80% 的最小格心包围圆直径。稀疏网格可能得到 0，裁切区域也会影响结果。</p>'+
+  '<h3>图表与对比</h3><p>热图与三维图显示全网格，色标按各组峰值缩放。热图虚线是评价边界，灰格为缺失。水平和垂直截面经过离评价中心最近的行与列。径向截面以评价中心分环，环宽取较大步长，横坐标为环带中点。截面仅使用区内格点。</p>'+
+  '<p>对比时共用区域与零值设置。「全网格」按各组自身范围和中心计算，比较前请核对单位、范围与采样步长。数学算例来自超高斯函数，不代表实际追迹。</p>'
+function save(blob,name){
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download='LensGrid_'+name
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+function coord(x,y){return x==null?'—':'('+f(x,4)+', '+f(y,4)+')'}
+function dataName(g,index){return (index+1)+' · '+g.name}
+function source(g){return g.demo?'数学算例 · 非追迹':'用户导入'}
+function metric(title,value,unit=''){
+  return '<div><span>'+title+'</span><strong>'+f(value)+'</strong><small>'+unit+'</small></div>'
+}
+function compare(groups,index,select){
+  const table=document.createElement('table')
+  const tr=table.createTHead().insertRow()
+  tr.append(document.createElement('th'));tr.cells[0].textContent='数据组'
+  for(const [k,{g}] of groups.entries()){
+    const th=document.createElement('th'),btn=document.createElement('button')
+    btn.textContent=btn.title=dataName(g,k);btn.onclick=()=>select(k)
+    btn.setAttribute('aria-pressed',k===index);th.append(btn);tr.append(th)
+  }
+  const body=table.createTBody()
+  const rows=[
+    ['来源',g=>source(g)],['单位',g=>g.unit],['网格',g=>g.nx+' × '+g.ny],
+    ['步长 X / Y (mm)',g=>f(g.dx)+' / '+f(g.dy)],['有效 / 区内',(_,s)=>s.n+' / '+s.total],
+    ['零值 / 缺失',(_,s)=>s.zeros+' / '+s.missing],['不均匀度 (%)',(_,s)=>f(s.nu)],
+    ['均值',(_,s)=>f(s.avg)],['最小 / 最大',(_,s)=>f(s.min)+' / '+f(s.max)],
+    ['已知格功率 (W)',(_,s)=>f(s.power)],['质心 (mm)',(_,s)=>coord(s.cx,s.cy)],
+    ['中心偏移 (mm)',(_,s)=>f(s.offset)],['D80 (mm)',(_,s)=>f(s.d80)],['提示',(_,s)=>s.note||'—']
+  ]
+  for(const [label,get] of rows){
+    const row=body.insertRow();row.insertCell().textContent=label
+    for(const {g,s} of groups)row.insertCell().textContent=get(g,s)
+  }
+  $('Compare').replaceChildren(table)
+}
+function initAnalysis({modal,toast}){
+  let data=[],groups=[],index=0,view='heat',shape='circle',picking=false,angle=.64
+  let plotted={},drag,raf=0
+  const canvas=$('Plot'),dialog=$('Input')
+  const modes=Array.from($('Modes').querySelectorAll('button'))
+  const shapes=Array.from($('Shapes').querySelectorAll('button'))
+  const region=()=>({shape,x:$('X').valueAsNumber,y:$('Y').valueAsNumber,d:$('D').valueAsNumber,w:$('W').valueAsNumber,h:$('H').valueAsNumber,omit:$('Zero').value==='omit'})
+  function plot(){
+    if($('Page').hidden||!groups.length||view==='compare')return
+    const {g,s}=groups[index]
+    plotted=plotGrid(canvas,g,s,view,angle)
+    $('Hint').textContent=picking?'点击热图中的目标格心，或再次点选取消':plotted.hint
+  }
+  function schedule(){cancelAnimationFrame(raf);raf=requestAnimationFrame(plot)}
+  new ResizeObserver(schedule).observe($('Stage'))
+  function display(){
+    const g=data[index],s=groups[index]?.s,ok=!!s,table=view==='compare'
+    $('Start').hidden=!!g
+    canvas.hidden=!ok||table
+    $('Compare').hidden=!ok||!table
+    $('SavePlot').disabled=!ok||table
+    $('Pick').disabled=!ok
+    $('Align').disabled=!g
+    $('Export').disabled=!ok
+    $('Add').disabled=$('Load').disabled=$('Paste').disabled=data.length>=6
+    $('Delete').disabled=$('Set').disabled=!g
+    $('Pick').setAttribute('aria-pressed',picking)
+    canvas.dataset.view=view;canvas.dataset.picking=picking
+    for(const b of modes){b.disabled=!ok;b.setAttribute('aria-pressed',view===b.dataset.view)}
+    $('Count').textContent=data.length+' / 6 组'
+    $('Detail').textContent=g?g.nx+' × '+g.ny+' 格  ·  步长 '+f(g.dx,4)+' × '+f(g.dy,4)+' mm':'可同时导入多组数据进行对比'
+    $('Source').textContent=g?source(g):'仅在本机处理'
+    $('Source').classList.toggle('anDemo',!!g?.demo)
+    $('Hint').textContent=g?(ok?'':'请检查评价区域'):'等待导入 · 不运行光线追迹'
+    $('Units').textContent=g?.unit||''
+    $('Coverage').innerHTML=[['有效格',s?.n],['零值格',s?.zeros],['缺失格',s?.missing]].map(([k,v])=>'<div><strong>'+(v??'—')+'</strong>'+k+'</div>').join('')
+    $('Values').innerHTML=metric(g?.unit==='W/m²'?'辐照不均匀度':'不均匀度',s?.nu,'%')+
+      metric(g?.unit==='lx'?'平均照度':g?.unit==='相对值'?'平均值':'平均辐照度',s?.avg,g?.unit||'')+
+      metric('区域功率',s?.power,g&&g.unit!=='W/m²'?'不适用':'W')+metric('光斑 D80',s?.d80,'mm')
+    $('More').replaceChildren()
+    for(const [key,val] of [['最小',f(s?.min)],['最大',f(s?.max)],['质心',coord(s?.cx,s?.cy)+' mm'],['中心偏移',f(s?.offset)+' mm']]){
+      const span=document.createElement('span'),b=document.createElement('b')
+      span.textContent=key+' ';b.textContent=val;span.append(b);$('More').append(span)
+    }
+    $('Note').textContent=s?.note||'';$('Note').hidden=!s?.note
+    if(!ok)return
+    if(table){
+      compare(groups,index,select)
+      const mixed=new Set(data.map(d=>d.unit)).size>1
+      $('Hint').textContent=data.length===1?'添加更多网格，即可并排比较':mixed?'含不同单位，请勿直接比较绝对数值':'各组共用区域设置 · 点列名切换当前组'
+      if(data.some(d=>d.demo)){
+        $('Source').textContent='含数学算例 · 非追迹';$('Source').classList.add('anDemo')
+      }
+    }else schedule()
+  }
+  function refresh(){
+    const r=region()
+    for(const b of shapes)b.setAttribute('aria-pressed',b.dataset.shape===shape)
+    $('Circle').hidden=shape!=='circle';$('Rect').hidden=shape!=='rect'
+    $('Center').hidden=$('Aim').hidden=shape==='full'
+    $('Problem').hidden=true
+    try{
+      const positive=a=>Number.isFinite(a)&&a>0
+      if(shape!=='full'&&(![r.x,r.y].every(Number.isFinite)||!(shape==='circle'?positive(r.d):positive(r.w)&&positive(r.h))))throw Error('请填写中心坐标和大于零的评价尺寸')
+      groups=data.map(g=>({g,s:gridStats(g,r)}))
+    }catch(e){groups=[];picking=false;$('Problem').hidden=false;$('Problem').textContent=e.message}
+    display()
+  }
+  function select(k){
+    picking=false;index=k;$('Set').selectedIndex=k;display()
+  }
+  function switchSet(k){
+    index=Math.max(0,k);picking=false
+    $('Set').replaceChildren(...(data.length?data.map((g,i)=>new Option(dataName(g,i),String(i))):[new Option('尚未导入数据')]))
+    $('Set').selectedIndex=index
+    if(!data.length)view='heat'
+    refresh()
+  }
+  $('Set').onchange=()=>select($('Set').selectedIndex)
+  $('Delete').onclick=()=>{
+    data.splice(index,1);switchSet(Math.min(index,data.length-1))
+  }
+  $('Example').onclick=()=>{
+    data.push(gridDemo());$('Reset').click();switchSet(data.length-1)
+  }
+  $('Help').onclick=$('Format').onclick=()=>modal('LightTools 仿真分析',guide+formulas)
+  $('Info').onclick=()=>modal('统计口径与图表',formulas)
+  for(const b of shapes)b.onclick=()=>{shape=b.dataset.shape;picking=false;refresh()}
+  for(const b of modes)b.onclick=()=>{view=b.dataset.view;picking=false;display()}
+  $('Region').oninput=()=>{picking=false;refresh()}
+  $('Reset').onclick=()=>{
+    for(const id of ['D','W','H'])$(id).value=150
+    $('X').value=$('Y').value=0;$('Zero').value='keep';shape='circle';picking=false;refresh()
+  }
+  function center(x,y){
+    $('X').value=+x.toPrecision(14);$('Y').value=+y.toPrecision(14)
+    picking=false;refresh()
+  }
+  $('Align').onclick=()=>{
+    const g=data[index];center(g.x0+(g.nx-1)*g.dx/2,g.y0+(g.ny-1)*g.dy/2)
+  }
+  $('Pick').onclick=()=>{view='heat';picking=!picking;display()}
+  canvas.onpointerdown=e=>{
+    if(view==='surface'){canvas.setPointerCapture(e.pointerId);drag={a:angle,x:e.clientX}}
+    if(picking){
+      const hit=plotted.hit?.(e.offsetX,e.offsetY)
+      if(hit?.x!=null)center(hit.x,hit.y)
+    }
+  }
+  canvas.onpointermove=e=>{
+    if(drag){angle=drag.a+(e.clientX-drag.x)*.012;schedule();return}
+    const hit=plotted.hit?.(e.offsetX,e.offsetY)
+    $('Hint').textContent=hit?.label||plotted.hint||''
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onpointerleave=()=>{$('Hint').textContent=plotted.hint||''}
+  $('Export').onclick=()=>{
+    modal('导出分析结果','<p>将所有组的区域、单位、数据来源和结果保存为 CSV。空字段表示缺失或指标无定义。数学算例单独标明。</p><label class="box"><select id="anCSV" aria-label="导出内容" style="appearance:auto"><option value="summary">各组统计汇总</option><option value="profiles">各组水平、垂直与径向截面</option></select></label>','下载 CSV',()=>{
+      const key=$('CSV').value
+      save(new Blob([gridCSV(groups,key)],{type:'text/csv;charset=utf-8'}),'Receiver_'+key+'.csv')
+    })
+  }
+  $('SavePlot').onclick=()=>{
+    plot()
+    const {g,s}=groups[index],out=document.createElement('canvas'),p=s.p
+    const d=canvas.width/canvas.clientWidth
+    out.width=canvas.width;out.height=canvas.height+Math.ceil(100*d)
+    const c=out.getContext('2d'),w=out.width/d
+    c.scale(d,d);c.fillStyle='white';c.fillRect(0,0,w,out.height/d)
+    c.drawImage(canvas,0,48,w,canvas.height/d)
+    c.fillStyle='#172e50';c.font='bold 14px sans-serif'
+    c.fillText(source(g)+'  ·  '+modes.find(b=>b.dataset.view===view).textContent+'  ·  '+g.name,12,20,w-24)
+    c.font='12px sans-serif'
+    const shapeName=p.full?'全网格':p.circle?'Ø '+f(p.a*2)+' mm':f(p.a*2)+' × '+f(p.b*2)+' mm'
+    c.fillText(shapeName+'  ·  中心 '+coord(p.x,p.y)+' mm  ·  '+(p.omit?'排除零值':'计入零值')+'  ·  '+s.note,12,39,w-24)
+    c.fillText(plotted.hint,12,canvas.height/d+68,w-24)
+    c.fillText('均值 '+f(s.avg)+' '+g.unit+'    不均匀度 '+f(s.nu)+' %    D80 '+f(s.d80)+' mm    偏移 '+f(s.offset)+' mm',12,canvas.height/d+87,w-24)
+    out.toBlob(blob=>blob?save(blob,'Receiver_'+view+(g.demo?'_demo':'')+'.png'):toast('图表保存失败'))
+  }
+for(const u of gridUnits)$('Unit').add(new Option(u,u))
+  let queue=[],guess,serial=0
+  const error=t=>{$('Error').textContent=t;$('Error').hidden=!t}
+  function fields(){
+    const k=$('Kind').value==='auto'?guess?.guess:$('Kind').value
+    $('Axis').hidden=k==='matrix';$('Calibrate').hidden=k!=='matrix'
+  }
+  function trimHeader(text){
+    const n=$('Skip').valueAsNumber
+    if(!Number.isInteger(n)||n<0||n>9999)throw Error('跳过行数应在 0 至 9999 之间')
+    if(!n)return text
+    const re=/\r\n?|\n/g
+    for(let i=0;i<n;i++)if(!re.exec(text))throw Error('跳过后没有数据，请减小跳过行数')
+    return text.slice(re.lastIndex)
+  }
+  function readInfo(){
+    guess=null;error('')
+    $('Detected').textContent='';$('Unit').value=$('Coord').value=''
+    const text=queue[0]?.text||$('Text').value
+    if(text.trim())try{
+      const body=trimHeader(text)
+      if(queue.length)$('Raw').textContent=body.slice(0,2000).split(/\r\n?|\n/).slice(0,6).join('\n')
+      guess=inspectGrid(body)
+      $('Detected').textContent=(queue.length>1?'首份文件 · ':'')+guess.shape+'  ·  '+format[guess.guess]
+      $('Unit').value=guess.unit;$('Coord').value=guess.coord
+    }catch(e){error(e.message)}
+    fields()
+  }
+  $('Kind').onchange=fields
+  $('Text').oninput=$('Skip').oninput=readInfo
+  $('Cancel').onclick=$('Close').onclick=()=>dialog.close()
+  dialog.onclose=()=>{serial++;queue=[];$('Text').value=''}
+  function start(files=[]){
+    if(files.length+data.length>6||data.length>=6){toast('最多保留 6 组，请先移除一组');return}
+    queue=[]
+    $('Kind').value='auto';$('First').value='top'
+    $('Width').value=$('Height').value=$('Text').value=''
+    $('Skip').value=0;$('Raw').textContent='';$('Raw').hidden=!files.length
+    $('Text').hidden=!!files.length
+    $('FileName').textContent=files.length?files.map(f=>f.name).join('、'):'请粘贴原始表格，保留表头和分隔符'
+    $('Title').textContent=files.length?'导入接收器数据':'粘贴接收器数据'
+    $('Apply').disabled=!!files.length
+    readInfo()
+    dialog.showModal()
+    if(!files.length){$('Text').focus();return}
+    const token=++serial
+    ;(async()=>{
+      try{
+        for(const file of files){
+          if(file.size>32*1024*1024)throw Error('每份文件不能超过 32 MB')
+          const bytes=await file.arrayBuffer()
+          if(token!==serial)return
+          queue.push({text:decodeGrid(bytes),name:file.name})
+        }
+        readInfo();$('Apply').disabled=false
+      }catch(e){if(token===serial)error(e.message)}
+    })()
+  }
+  $('Add').onclick=$('Open').onclick=$('Load').onclick=()=>$('File').click()
+  $('File').onchange=()=>{
+    const files=Array.from($('File').files)
+    $('File').value=''
+    if(files.length)start(files)
+  }
+  $('Paste').onclick=()=>start()
+  let count=0
+  $('Apply').onclick=()=>{
+    const opts={kind:$('Kind').value,unit:$('Unit').value,coord:$('Coord').value,width:$('Width').value,height:$('Height').value,bottom:$('First').value==='bottom'}
+    const pending=queue.length?queue:[{name:'粘贴表格 '+(count+1),text:$('Text').value}]
+    let name=''
+    try{
+      const added=pending.map(file=>{
+        name=file.name
+        const g=parseGrid(trimHeader(file.text),opts)
+        if(pending.length>1&&opts.kind==='auto'&&g.kind!==guess?.guess)throw Error('同批文件的网格格式应一致，请分别导入')
+        return {...g,name}
+      })
+      if(!queue.length)count++
+      const k=data.length
+      data.push(...added);dialog.close();view=added.length>1?'compare':'heat';switchSet(k)
+      toast('已导入 '+added.length+' 组接收器数据')
+    }catch(e){error((pending.length>1?name+' · ':'')+e.message)}
+  }
+  $('Page').ondragover=e=>{
+    if(!e.dataTransfer.types.includes('Files'))return
+    e.preventDefault();$('Drag').hidden=false
+  }
+  $('Page').ondragleave=e=>{if(!$('Page').contains(e.relatedTarget))$('Drag').hidden=true}
+  $('Page').ondrop=e=>{
+    e.preventDefault();$('Drag').hidden=true
+    if(e.dataTransfer.files.length)start(Array.from(e.dataTransfer.files))
+  }
+  switchSet(0)
+  return {refresh}
+}
+
+return {initAnalysis}
+})();
 
 
 
@@ -3887,7 +4909,9 @@ $('ltb').onclick=()=>{
 const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
 
 const mirror=initMirror({modal,toast,storage:storage+'.mirror',lamp})
-const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror']]
+
+const analysis=initAnalysis({modal,toast})
+const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror'],['analysis','an','goAnalysis']]
 function openCategory(page){
   menu(false)
   if(document.body.classList.contains('full'))toggleFull()
@@ -3897,7 +4921,8 @@ function openCategory(page){
     $(id+'Page').hidden=$(id+'Actions').hidden=name!==page
     press($(button),name===page)
   }
-  if(page==='mirror')mirror.refresh()
+  if(page==='analysis')analysis.refresh()
+  else if(page==='mirror')mirror.refresh()
   else if(page==='xenon')lamp.refresh()
   else {fitInputs();plot()}
 }
@@ -3908,7 +4933,7 @@ for(const [page,,button] of categories)$(button).onclick=()=>{
 function openRequestedCategory(){
   const angle=location.hash==='#xenon-angle'
   const arc=location.hash==='#xenon-composite'
-  openCategory(arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
+  openCategory(location.hash==='#analysis'?'analysis':arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
   if(arc)lamp.showComposite()
   if(angle)lamp.showAngle()
 }

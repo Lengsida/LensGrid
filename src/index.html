@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>LensGrid · 光学积分器、氙灯与椭球反射镜建模</title>
-<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据。">
+<title>LensGrid · 光学建模与 LightTools 仿真分析</title>
+<meta name="description" content="光学积分器阵列设计、氙灯等效光源与椭球反射镜建模，导出 LightTools 建模数据，分析接收器网格。">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="./logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
@@ -17,6 +17,7 @@
     <button id="goLens" aria-controls="lensPage" aria-pressed="true"><i data-i="cells"></i>光学积分器</button>
     <button id="goXe" aria-controls="xePage" aria-pressed="false"><i data-i="lamp"></i>氙灯建模</button>
     <button id="goMirror" aria-controls="miPage" aria-pressed="false"><i data-i="mirror"></i>椭球反射镜</button>
+    <button id="goAnalysis" aria-controls="anPage" aria-pressed="false"><i data-i="pulse"></i>仿真分析</button>
   </div>
   <div class="actions" id="lensActions">
     <button class="bare hint" id="help" aria-label="使用说明"><i data-i="book"></i><span>使用说明</span></button>
@@ -48,6 +49,11 @@
     <button class="outline" id="miLoad" aria-label="导入组合模型 JSON"><i data-i="upload"></i><span>导入</span></button>
     <input id="miFile" type="file" accept=".json,application/json" hidden>
     <button class="primary" id="miExport" aria-haspopup="dialog"><i data-i="download"></i>导出模型</button>
+  </div>
+  <div class="actions" id="anActions" hidden>
+    <button class="bare" id="anHelp" aria-label="仿真分析使用说明"><i data-i="book"></i><span>使用说明</span></button>
+    <button class="outline" id="anLoad" aria-label="导入网格"><i data-i="upload"></i><span>导入网格</span></button>
+    <button class="primary" id="anExport"><i data-i="download"></i>导出分析</button>
   </div>
 </div></header>
 <main id="lensPage">
@@ -283,6 +289,115 @@
     </section>
   </div>
 </main>
+<main id="anPage" hidden>
+  <aside id="anSettings">
+    <section class="card anBox">
+      <div class="between"><h2><i data-i="layers"></i>接收器数据</h2><span class="anPill" id="anCount">0 / 6 组</span></div>
+      <div class="anChoose"><label class="box select"><select id="anSet" aria-label="当前数据组"></select><i data-i="chevron"></i></label><button class="outline" id="anDelete" aria-label="移除当前组" title="移除当前组"><i data-i="x"></i></button></div>
+      <div id="anDetail"></div>
+      <div class="row"><button class="outline" id="anAdd"><i data-i="plus"></i>添加文件</button><button class="outline" id="anPaste"><i data-i="table"></i>粘贴表格</button></div>
+    </section>
+    <section class="card anBox" id="anRegion">
+      <div class="between"><h2><i data-i="locate"></i>评价区域</h2><button class="formula" id="anReset" title="恢复直径 150 mm，中心归零"><i data-i="reset"></i>重置</button></div>
+      <div class="segments" id="anShapes">
+        <button data-shape="circle" aria-pressed="true">圆形</button><button data-shape="rect" aria-pressed="false">矩形</button><button data-shape="full" aria-pressed="false">全网格</button>
+      </div>
+      <label id="anCircle">直径 D<span class="box"><input type="number" id="anD" min="0" step="any" value="150"><em>mm</em></span></label>
+      <div class="row" id="anRect" hidden>
+        <label>宽度<span class="box"><input type="number" id="anW" min="0" step="any" value="150"><em>mm</em></span></label>
+        <label>高度<span class="box"><input type="number" id="anH" min="0" step="any" value="150"><em>mm</em></span></label>
+      </div>
+      <div class="row" id="anCenter">
+        <label>中心 X<span class="box"><input type="number" id="anX" step="any" value="0"><em>mm</em></span></label>
+        <label>中心 Y<span class="box"><input type="number" id="anY" step="any" value="0"><em>mm</em></span></label>
+      </div>
+      <div class="between" id="anAim"><button id="anAlign">对准网格中心</button><button id="anPick" aria-pressed="false"><i data-i="locate"></i>图上选中心</button></div>
+      <div class="between anZero"><label for="anZero">零值处理</label><span class="box select"><select id="anZero"><option value="keep">计入零值</option><option value="omit">排除零值</option></select><i data-i="chevron"></i></span></div>
+      <div id="anProblem" class="errors" role="alert" hidden></div>
+    </section>
+    <section class="card anBox" id="anSamples">
+      <div class="between"><h2><i data-i="grid"></i>区域采样</h2><span id="anUnits"></span></div>
+      <div id="anCoverage"></div>
+    </section>
+  </aside>
+  <div id="anWork">
+    <section class="card" id="anPreview">
+      <div class="viewHead">
+        <nav id="anModes" aria-label="分析视图">
+          <button data-view="heat" aria-pressed="true"><i data-i="grid"></i>热图</button>
+          <button data-view="surface" aria-pressed="false"><i data-i="cube"></i>三维</button>
+          <button data-view="horizontal" aria-pressed="false">水平</button>
+          <button data-view="vertical" aria-pressed="false">垂直</button>
+          <button data-view="radial" aria-pressed="false">径向</button>
+          <button data-view="compare" aria-pressed="false"><i data-i="table"></i>对比</button>
+        </nav>
+        <div class="tools"><button id="anSavePlot" title="保存图表 PNG" aria-label="保存图表 PNG"><i data-i="download"></i>PNG</button></div>
+      </div>
+      <div class="stage" id="anStage">
+        <div id="anStart">
+          <svg viewBox="0 0 220 125" aria-hidden="true">
+            <defs>
+              <pattern id="anMesh" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H10" stroke="#abc9ff" fill="none" stroke-width="1.2"/></pattern>
+              <linearGradient id="anPaper" x2=".8" y2="1"><stop stop-color="#fcfeff"/><stop offset="1" stop-color="#daebff"/></linearGradient>
+            </defs>
+            <g transform="translate(110,63) scale(1,.59) rotate(-36)">
+              <rect x="-61" y="-50" width="122" height="125" rx="8" fill="#dceaff" stroke="#9cbbf7" stroke-width="1.6"/>
+              <rect x="-70" y="-62" width="140" height="124" rx="8" fill="url(#anPaper)" stroke="#79a6fd" stroke-width="2"/>
+              <path fill="url(#anMesh)" d="M-60-55H60V55H-60Z"/>
+              <circle r="48" stroke="#296af5" stroke-dasharray="6 4" stroke-width="2.4" fill="#4088ff10"/>
+              <path d="M-78 0H78M0-75V75" stroke="#4787ff" stroke-width="1.6"/>
+            </g>
+            <path d="M110 62V8" stroke="#2465ec" stroke-width="1.6" stroke-dasharray="4 3"/>
+            <circle cx="110" cy="62" r="4" fill="#2465ec"/>
+            <g stroke="#2465ec" stroke-width="2" fill="none" stroke-linecap="round"><path d="M31 30h9m-4.5-4.5v9M184 86h8m-4-4v8"/></g>
+          </svg>
+          <h2>导入 LightTools 接收器网格</h2>
+          <p>将 CSV、TXT 或 TSV 拖到这里，或从 Excel 粘贴数据</p>
+          <div><button class="primary" id="anOpen"><i data-i="upload"></i>选择网格文件</button><button id="anExample" class="outline">查看数学算例</button></div>
+          <button id="anFormat">查看支持的表格格式 <i class="small" data-i="info"></i></button>
+        </div>
+        <canvas id="anPlot" hidden aria-label="接收器网格分析图"></canvas>
+        <div id="anCompare" hidden></div>
+        <div id="anDrag" hidden>松开以导入接收器网格</div>
+      </div>
+      <div class="status"><span id="anHint"></span><span id="anSource"></span></div>
+    </section>
+    <section class="card anBox" id="anResults">
+      <div class="between"><h2><i data-i="pulse"></i>区域统计</h2><button id="anInfo" class="formula"><i data-i="info"></i>指标说明</button></div>
+      <div id="anValues"></div>
+      <div id="anMore"></div>
+      <div id="anNote" role="status" hidden></div>
+    </section>
+  </div>
+</main>
+<input type="file" id="anFile" accept=".txt,.csv,.tsv,.dat,.asc,text/plain,text/csv" multiple hidden>
+<dialog id="anInput" aria-labelledby="anTitle">
+  <div class="dialogTop"><h2 id="anTitle">导入接收器数据</h2><button class="bare" id="anClose" aria-label="关闭网格导入"><i data-i="x"></i></button></div>
+  <div class="anForm">
+    <div id="anFileName"></div>
+    <pre id="anRaw" hidden></pre>
+    <textarea id="anText" spellcheck="false" aria-label="粘贴网格数据" placeholder="粘贴含列名的 X、Y、辐照度三列，或复制整块数值矩阵"></textarea>
+    <div class="between anInspect"><span id="anDetected"></span><label>跳过开头 <input id="anSkip" type="number" step="1" min="0" max="9999" value="0" aria-label="跳过开头行数"> 行</label></div>
+    <div class="row">
+      <label>网格格式<span class="box"><select id="anKind">
+        <option value="auto">自动识别</option><option value="xyz">X、Y、数值列</option><option value="axis">含首行首列坐标</option><option value="matrix">纯数值矩阵</option>
+      </select></span></label>
+      <label>原始数值单位<span class="box"><select id="anUnit"><option value="">请选择单位</option></select></span></label>
+    </div>
+    <label id="anAxis">坐标单位（按格心读取）<span class="box"><select id="anCoord"><option value="">请选择坐标单位</option><option>mm</option><option>cm</option><option>m</option><option>µm</option></select></span></label>
+    <div id="anCalibrate" hidden>
+      <div class="row">
+        <label>接收器全宽 X<span class="box"><input type="number" step="any" min="0" id="anWidth" placeholder="实际宽度"><em>mm</em></span></label>
+        <label>接收器全高 Y<span class="box"><input type="number" step="any" min="0" id="anHeight" placeholder="实际高度"><em>mm</em></span></label>
+      </div>
+      <label>原点在接收器中心，列从左至右沿 +X 排列<span class="box"><select id="anFirst"><option value="top">首行在上方（+Y）</option><option value="bottom">首行在下方（−Y）</option></select></span></label>
+    </div>
+    <p>同批文件共用以上设置。请核对单位，未知标定可选「相对值」。空格分隔的缺失格请写 NA，零值请写 0。</p>
+    <div class="errors" id="anError" role="alert" hidden></div>
+  </div>
+  <div class="placeActions"><button class="outline" id="anCancel">取消</button><button class="primary" id="anApply">导入并分析</button></div>
+</dialog>
+
 <dialog id="arcDialog" aria-labelledby="arcTitle">
   <div class="dialogTop"><h2 id="arcTitle">双柱一球 · 尺寸与功率比</h2><button id="arcClose" aria-label="关闭组合参数"><i data-i="x"></i></button></div>
   <div class="placeBody">

@@ -463,7 +463,9 @@ import {initXenon} from './xeui.mjs'
 const lamp=initXenon({modal,toast,storage:storage+'.xenon'})
 import {initMirror} from './miui.mjs'
 const mirror=initMirror({modal,toast,storage:storage+'.mirror',lamp})
-const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror']]
+import {initAnalysis} from './gridui.mjs'
+const analysis=initAnalysis({modal,toast})
+const categories=[['integrator','lens','goLens'],['xenon','xe','goXe'],['mirror','mi','goMirror'],['analysis','an','goAnalysis']]
 function openCategory(page){
   menu(false)
   if(document.body.classList.contains('full'))toggleFull()
@@ -473,7 +475,8 @@ function openCategory(page){
     $(id+'Page').hidden=$(id+'Actions').hidden=name!==page
     press($(button),name===page)
   }
-  if(page==='mirror')mirror.refresh()
+  if(page==='analysis')analysis.refresh()
+  else if(page==='mirror')mirror.refresh()
   else if(page==='xenon')lamp.refresh()
   else {fitInputs();plot()}
 }
@@ -484,7 +487,7 @@ for(const [page,,button] of categories)$(button).onclick=()=>{
 function openRequestedCategory(){
   const angle=location.hash==='#xenon-angle'
   const arc=location.hash==='#xenon-composite'
-  openCategory(arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
+  openCategory(location.hash==='#analysis'?'analysis':arc||angle||location.hash==='#xenon'?'xenon':location.hash==='#mirror'?'mirror':'integrator')
   if(arc)lamp.showComposite()
   if(angle)lamp.showAngle()
 }

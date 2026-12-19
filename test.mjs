@@ -788,3 +788,111 @@ test('LT published macros match standalone exports with the demo data',()=>{
     assert.equal(comparable(sample),comparable(ltScript(plan)))
   }
 })
+import {parseGrid,inspectGrid,decodeGrid,gridDemo,gridStats,gridProfile,gridCSV} from './src/grid.mjs'
+const regionAll={shape:'full'}
+const calibrated={kind:'matrix',width:20,height:40,unit:'W/m²'}
+const handGrid=parseGrid('0,1\n2,3',calibrated)
+test('Receiver: cell centres, zero, centroid, power and D80 by hand',()=>{
+  const s=gridStats(handGrid,regionAll)
+  assert.deepEqual(Array.from(handGrid.v),[2,3,0,1])
+  assert.equal(s.n,4);assert.equal(s.zeros,1);assert.equal(s.missing,0)
+  near(s.nu,100);near(s.avg,1.5);near(s.power,.0012);near(s.cx,5/3);near(s.cy,-20/3)
+  near(s.offset,Math.hypot(5/3,20/3));near(s.d80,2*Math.hypot(20/3,10/3))
+  const q=gridStats(handGrid,{...regionAll,omit:true})
+  assert.equal(q.n,3);near(q.avg,2);near(q.nu,50);near(q.power,s.power);near(q.offset,s.offset)
+  assert.deepEqual(Array.from(parseGrid('0 1\n2 3',{...calibrated,bottom:true}).v),[0,1,2,3])
+})
+test('Receiver: arbitrary column order, mm centres, D exponents, header units and missing coordinates',()=>{
+  const text='\uFEFF# Receiver 1\r\nY [cm],Irradiance (mW/cm^2),X [cm]\r\n1,2D+0,0\r\n0,0,0\r\n0,4,1'
+  const info=inspectGrid(text)
+  assert.equal(info.guess,'xyz');assert.equal(info.coord,'cm');assert.equal(info.unit,'mW/cm²')
+  const g=parseGrid(text)
+  assert.deepEqual(Array.from(g.v),[0,40,20,NaN]);near(g.dx,10);near(g.dy,10)
+  const s=gridStats(g,regionAll)
+  near(s.power,.006);assert.equal(s.missing,1);assert.match(s.note,/缺失/)
+  assert.throws(()=>parseGrid(text,{unit:'W/m²'}),/单位/)
+  assert.throws(()=>parseGrid(text,{coord:'mm'}),/坐标单位/)
+})
+test('Receiver: matrix both axes reversed, rectangular cells, mixed missing values',()=>{
+  const g=parseGrid('Y/X\t3\t1\t-1\n2\t5\t\t0\n-1\tNA\t10\t11',{coord:'mm',unit:'W/cm²'})
+  assert.equal(g.nx,3);near(g.dx,2);near(g.dy,3);near(g.x0,-1);near(g.y0,-1)
+  assert.deepEqual(Array.from(g.v),[110000,100000,NaN,0,NaN,50000])
+  const a=parseGrid(',-5,5\n10,0,1\n-10,2,3',{coord:'mm',unit:'W/m²'})
+  assert.deepEqual(a.v,handGrid.v)
+})
+test('Receiver: mm, m and flux conversions, non-radiometric values never imply watts',()=>{
+  for(const [unit,k] of [['W/m²',1],['mW/cm²',10],['W/cm²',1e4],['W/mm²',1e6],['mW/mm²',1e3],['mW/m²',.001],['µW/cm²',.01]]){
+    const g=parseGrid('X(m);Y(m);E('+unit+')\n0;0;1\n.001;0;1\n0;.001;1\n.001;.001;1')
+    near(g.dx,1);near(gridStats(g,regionAll).power,k*4e-6)
+  }
+  for(const unit of ['lx','相对值']){
+    const s=gridStats(parseGrid('1,2\n2,1',{...calibrated,unit}),regionAll)
+    assert.equal(s.power,null);near(s.nu,100/3)
+  }
+})
+test('Receiver: circular/rectangular centres on boundaries, clipping, no intersection',()=>{
+  const g=parseGrid('1 2 3\n4 5 6\n7 8 9',{...calibrated,width:3,height:3})
+  const r={shape:'circle',d:2,x:0,y:0}
+  const s=gridStats(g,r)
+  assert.equal(s.n,5);near(s.avg,5);near(s.min,2);near(s.max,8)
+  assert.equal(gridStats(g,{...r,d:3}).p.outside,false)
+  const t=gridStats(g,{shape:'rect',w:1,h:2,x:1,y:0})
+  assert.equal(t.n,3);near(t.avg,6)
+  const clipped=gridStats(g,{...r,x:1})
+  assert.equal(clipped.n,4);assert.equal(clipped.p.outside,true)
+  const empty=gridStats(g,{...r,x:10})
+  assert.equal(empty.n,0);assert.equal(empty.power,null);assert.equal(empty.nu,null);assert.equal(empty.offset,null)
+  assert.throws(()=>gridStats(g,{...r,d:-1}))
+})
+test('Receiver: zero-only vs missing-only selection, no fabricated ratios',()=>{
+  const g=parseGrid('0 0\nNA NaN',calibrated)
+  for(const omit of [true,false]){
+    const s=gridStats(g,{shape:'full',omit})
+    assert.equal(s.nu,null);assert.equal(s.d80,null);assert.equal(s.avg,omit?null:0)
+    assert.equal(s.power,0);assert.equal(s.zeros,2);assert.equal(s.missing,2)
+  }
+  const s=gridStats(g,{shape:'rect',x:0,y:-10,w:20,h:10})
+  assert.equal(s.power,null);assert.equal(s.n,0);assert.equal(s.total,2)
+})
+test('Receiver: profiles follow increasing coordinates, omit holes and average rings',()=>{
+  const g=parseGrid('1 2 3\n0 5 6\n7 NA 9',{...calibrated,width:3,height:3})
+  const {p}=gridStats(g,{shape:'full',omit:true})
+  const list=mode=>gridProfile(g,p,mode).out.map(q=>q.e)
+  assert.deepEqual(list('horizontal'),[null,5,6]);assert.deepEqual(list('vertical'),[null,5,2])
+  assert.deepEqual(list('radial'),[5,28/6])
+  const q=gridStats(g,{shape:'circle',d:6e9,x:2e9,y:0})
+  assert.ok(gridProfile(g,q.p,'radial').out.length<10)
+})
+test('Receiver: reject ambiguous or invalid measurements and unrelated files',()=>{
+  assert.throws(()=>parseGrid('0,0,1\n1,1,1',{coord:'mm',unit:'W/m²'}),/歧义/)
+  assert.throws(()=>parseGrid('1,2\n3,4',{unit:'W/m²'}),/全宽/)
+  assert.throws(()=>parseGrid('1,2\n3,4',{width:10,height:20}),/单位/)
+  assert.throws(()=>parseGrid('LT_RDF_VERSION:2.0\n1 1 0\n0 0 1',calibrated),/光线/)
+  for(const txt of ['1 2\n3 -1','1 2\nNA','1 2\n3 xxx','1 2\n3 Infinity','NA NA\nNA NA','1 2\n3 1e400']){
+    assert.throws(()=>parseGrid(txt,calibrated))
+  }
+  const xyz={kind:'xyz',unit:'lx',coord:'mm'}
+  assert.throws(()=>parseGrid('1 2 NA\n1 2 1\n2 3 1',xyz),/重复/)
+  assert.throws(()=>parseGrid('1 1 0\n2 1 0\n4 2 0',xyz),/等间距/)
+})
+test('Receiver: UTF-16 input, CSV formula escaping, demo provenance, profile export',()=>{
+  const t='X(mm)\tY(mm)\tE(W/m²)\r\n0\t0\t1\r\n1\t1\t2'
+  const g=parseGrid(decodeGrid(Buffer.from('\uFEFF'+t,'utf16le')))
+  g.name='=cmd,"x"'
+  const groups=[g,gridDemo()].map(g=>({g,s:gridStats(g,regionAll)}))
+  const csv=gridCSV(groups)
+  assert.match(csv,/"'=cmd,""x"""/);assert.match(csv,/数学算例 · 非追迹/)
+  assert.equal(csv.trim().split('\n').length,3)
+  const profiles=gridCSV(groups,'profiles')
+  for(const key of ['"X"','"Y"','"R"'])assert.ok(profiles.includes(key))
+  assert.match(profiles,/数学算例/)
+})
+test('Receiver: sample file, blank first cell, protected axes and ray table rejection',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const g=parseGrid(readFileSync(new URL('./examples/receiver-math.csv',import.meta.url),'utf8'))
+  assert.deepEqual(g.v,handGrid.v)
+  assert.equal(gridStats(g,regionAll).nu,100)
+  assert.equal(inspectGrid(',2\n3,4').guess,'matrix')
+  assert.throws(()=>parseGrid('Y/X,-1,1\n0,1,2,3\n1,1,1,1',{unit:'lx',coord:'mm'}),/不一致/)
+  assert.throws(()=>parseGrid('x_mm,y_mm,z_mm,l,m,n,power_fraction,wavelength_nm\n0,0,0,0,1,0,1,400\n1,1,0,0,1,0,1,400',calibrated),/光线/)
+})
