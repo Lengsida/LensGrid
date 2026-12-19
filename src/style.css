@@ -746,3 +746,24 @@ body:has(.miFull){overflow:hidden}
  .categories button{font-size:.84rem}
  #miPage .tag{display:none}
 }
+
+/* LightTools macro export */
+.ltForm{display:grid;gap:12px;line-height:1.55;min-width:0}
+.ltCaption,.ltSummary{overflow-wrap:anywhere}
+.ltCaption{font-weight:600;color:var(--ink)}
+.ltSummary{padding:9px 12px;background:#eff5ff;border-radius:8px;color:#234b88;font-size:.9rem}
+.ltOption{display:flex;align-items:center;gap:9px;font-size:.94rem;cursor:pointer;color:#233952}
+.ltOption input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--blue)}
+.ltMir{display:grid;gap:8px}
+.ltHint,#ltStatus{font-size:.875rem;color:#51647c;overflow-wrap:anywhere}
+.ltFolder{color:var(--ink)}
+.ltFolder input{font-family:Consolas,monospace}
+.ltChoices{display:flex;gap:10px;margin-top:3px}
+.ltChoices button{flex:1;font-size:.9rem;gap:6px;padding:0 8px;min-height:39px}
+#ltStatus{color:#2052c2}
+#ltStatus.ltProblem{color:#aa3416}
+@media(max-width:500px){
+ .ltChoices{flex-direction:column;gap:8px}
+ .ltForm{gap:9px}
+ .ltFolder input{font-size:1rem}
+}

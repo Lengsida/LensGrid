@@ -8,6 +8,7 @@
 - `src/optics.mjs` 处理几何、求解和导出，`src/draw.mjs` 绘制积分器，`src/app.mjs` 管理交互，`src/macro.mjs` 生成宏。
 - `src/arc.mjs` 定义组合光源，`src/apod.mjs` 解析切趾文件，`src/xenon.mjs` 负责采样、功率分配和文件生成。`src/xeplots.mjs` 和 `src/xeui.mjs` 负责预览和交互。
 - `src/mirror.mjs` 求解旋转椭球面与单次反射，`src/mistep.mjs` 生成解析 STEP，`src/miplots.mjs` 和 `src/miui.mjs` 负责预览与氙灯联动。
+- `src/ltmacro.mjs` 生成氙灯和椭球镜的 BASIC 宏，`src/ltpackage.mjs` 生成单文件和 ZIP，`src/ltui.mjs` 管理两个模块共用的导出设置。
 - 使用 Node.js 22 或更高版本，在仓库根目录执行 `node --test test.mjs`，再执行 `node build.mjs`。无需安装额外依赖。用浏览器打开生成的 LensGrid.html，确认计算、预览和导出正常。
 
 ## 积分器验证
@@ -33,3 +34,9 @@
 长半轴 a = (f₁ + f₂)/2，短半轴 b = √(f₁ f₂)，半焦距 c = (f₂ − f₁)/2，顶点半径 R = b²/a，K = −(c/a)²。近顶点支满足 r² = 2Rz − (1 + K)z²。z 以 V 起算。光线求交用 F₁ 局部坐标，先加 f₁ 再代入面型，剔除背支、顶孔与口径外命中。焦面统计仅计一次理想反射。
 
 复核 [样例装配](examples/ellipsoid-assembly.step) 时可用 CAD 读取 STEP。预期有四个独立实体。两个圆柱在 Z = 0 的端面中心与 F₁ 重合，大、小圆柱另一端分别在 Z = 6、3.5 mm，球心在 Z = 0.7 mm。镜体体积为 π(D² − d²)t/4。在六种灯轴下分别测试顶孔 45 和 0 mm，并核实随动关系。光源参考实体相互重叠，请保持独立。
+
+## 两种 LightTools 宏的验证
+
+- 用 350 条示例光线核对单文件宏中 PRINT 写出的数据与 TXT 导出逐行一致。检查切趾零值区、轴向、总功率和波长。光源使用全局坐标，导入用单位变换。
+- 检查单文件、配套文件包和手动导入选项。对比镜体 STEP 时忽略生成时间。组合宏只使用一个镜体，不包含遮挡光线的参考实体。分别核对六种灯轴、焦距、顶孔与双焦点坐标。
+- 网页测试无法验证 BASIC 解释器、STEP 交换模块和光线文件导入器。实机测试请记录 LT 版本、出错行、命令回显和实际创建对象。先运行 ZIP 中的短宏，再测试单文件写入。若自动导入命令不匹配，以本机手动导入已知样例时的命令记录为准。不得把自动测试当作 LT 实测。

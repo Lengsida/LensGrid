@@ -1,3 +1,4 @@
+import {openLTExport} from './ltui.mjs'
 import {mirrorDefaults,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorProfile,mirrorJSON,readMirrorJSON,mirrorTrace,miFmt} from './mirror.mjs'
 import {mirrorSTEP} from './mistep.mjs'
 import {drawMirror} from './miplots.mjs'
@@ -168,6 +169,7 @@ export function initMirror({modal,toast,storage,lamp}){
     '<h3>调节近焦距与远焦距</h3><p>直接输入 f₁、f₂，或用加减按钮和键盘上下键按步长微调。两个焦距都从理论顶点起算，必须满足 0 &lt; f₁ &lt; f₂。改变 f₁ 时镜体随动，改变 f₂ 时第二焦点移动。第一焦点始终锁定在双柱左端面中心。也可编辑 R、K 反算两焦距，最后编辑的一组用作设计输入。</p>'+
     '<h3>面型约定</h3><p>从镜面理论顶点 V 沿灯轴到 F₁、F₂ 的距离分别为 f₁ 和 f₂，开孔后仍沿用这个顶点。V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w，w 为阴极指向阳极的单位向量。左侧指局部光轴的起点。</p>'+
     '<p>a = (f₁ + f₂)/2，b² = f₁ f₂，e = (f₂ − f₁)/(f₂ + f₁)，R = b²/a，K = −e²。镜面满足 r² = 2Rz − (1 + K)z²，z 从 V 起算。仅取近顶点到赤道前的部分，镜口直径小于 2b，顶孔直径可设为 0。背面由正面逆灯轴平移 t 得到。</p>'+
+    '<h3>LightTools 宏</h3><p>在“导出模型”里选择宏。支持单独镜体和镜体加组合氙灯。自动导入 STEP 尚待 LT 9.0 实机验证。可取消自动导入，运行宏后手动加载同一份 STEP。镜体保留顶孔与轴向厚度。请核对定位点，给凹面指定反射属性。添加光线时不再插入发光区参考实体，以免额外遮挡。</p>'+
     '<h3>参数与估算的范围</h3><p>初始焦距 20、680 mm，镜口 150 mm、顶孔 45 mm、轴向厚度 3 mm、反射率 86% 均为可改示例。请按实物尺寸和波段更新。收集立体角按 F₁ 处的几何视角计算，不能直接用作配光效率。</p>'+
     '<p>焦面采样采用当前双柱一球与角度切趾，最多重采样 2 万条发射光线。只统计命中有效镜面且反射后能到达 F₂ 平面的光线，按光线权重和恒定反射率计算功率比。R80 以 F₂ 为圆心包围到达功率的 80%。没有计入直达光、遮挡、散射、多次反射或波长依赖。三维预览使用离散网格，STEP 使用解析曲面。</p>'
   $('miHelp').onclick=$('miInfo').onclick=()=>modal('椭球反射镜使用说明',help)
@@ -193,14 +195,20 @@ export function initMirror({modal,toast,storage,lamp}){
     }catch{toast('生成失败，请检查参数或减少光线数量')}
   }
   $('miExport').onclick=()=>{
-    const list=[['assembly','cube','装配参考模型 (.step)','镜体、两个圆柱和阴极斑球 · 用于核对左端面与 F₁'],
+    if(!m)return
+    const list=[['ltb','code','LightTools 宏 (.ltb)','导入镜体与定位点 · 可选同时带上组合氙灯光线'],
+      ['assembly','cube','装配参考模型 (.step)','镜体、两个圆柱和阴极斑球 · 用于核对左端面与 F₁'],
       ['mirror','mirror','反射镜实体 (.step)','解析椭球面与背面、顶孔 · 单位 mm'],
       ['rays','lamp','组合氙灯光线 (.txt)','ASCII RDF 2.0 · '+source.count+' 条 · 起点 μm · 含角度分布'],
       ['profile','sheet','镜面轮廓 (.csv)','257 点 · 半径、前后矢高、全局坐标与法线'],
       ['json','code','组合参数 (.json)','含氙灯、切趾及镜面设置，可导入恢复']]
     modal('导出氙灯与椭球镜','<p>F₁ = 左端面中心 '+xyz(m.f1)+' mm，光轴 '+m.axis+'。所有文件使用同一个全局坐标系。</p><div class="xeDownloads">'+list.map(([k,ic,title,detail])=>'<button data-misave="'+k+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+detail+'</small></span><i>'+icon('download')+'</i></button>').join('')+'</div>'+
       '<p class="xeFine">STEP 只含几何。装配中的三个发光区实体互相嵌套，仅供对位。做追迹时请用反射镜单体和光线 TXT，在 LightTools 中给凹面设置反射属性，避免重复平移。尚未在 LightTools 9.0 实机验证。</p>','关闭')
-    for(const b of all('[data-misave]'))b.onclick=()=>save(b.dataset.misave)
+    for(const b of all('[data-misave]'))b.onclick=()=>{
+      if(b.dataset.misave!=='ltb')return save(b.dataset.misave)
+      $('modal').close()
+      openLTExport({modal,toast,mirror:mirrorInputs(p),lamp:{...source},back:$('miExport').onclick})
+    }
   }
   sync()
   return {refresh,exitFull:()=>full(false)}

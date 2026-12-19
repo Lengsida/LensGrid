@@ -1,0 +1,187 @@
+REM LensGrid / LightTools 9.0 BASIC. Runtime unverified.
+REM Start in a new, empty 3D model, millimeters. No deletion, no ray trace.
+REM Near branch. Axis +Z, F1 = both cylinder bases. World mm.
+REM F1=0,0,0 F2=0,0,660 vertex=0,0,-20
+REM f1=20 f2=680 R=38.857142857142854 K=-0.8889795918367347
+REM Diameter=150 hole=45 thickness=3
+REM Apply specular reflectance 86 percent manually to the concave face.
+Folder$ = "D:\LensGrid"
+MirrorFile$ = Folder$ + "\LensGrid_Mirror_demo350.step"
+STATUS = LTCMD("\V3D")
+IF STATUS <> 0 THEN
+    PRINT "Cannot activate the 3D view."
+    END
+END IF
+SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+SolidKey$ = LTLISTNEXT$(SolidList$)
+IF SolidKey$ <> "" THEN
+    PRINT "Existing solid detected. Open a new empty model."
+    END
+END IF
+REM Output folder must already exist. Refuse to overwrite nonempty data files.
+OPEN MirrorFile$ FOR APPEND AS #1
+IF LOF(1) <> 0 THEN
+    CLOSE #1
+    PRINT "File exists. Export a fresh macro or select a new folder:"
+    PRINT MirrorFile$
+    END
+END IF
+PRINT #1, "ISO-10303-21;"
+PRINT #1, "HEADER;"
+PRINT #1, "FILE_DESCRIPTION(('LensGrid geometry in mm'),'2;1');"
+PRINT #1, "FILE_NAME('LensGrid.step','2026-12-19T02:07:26',('LensGrid'),('LensGrid'),'LensGrid','LensGrid','');"
+PRINT #1, "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));"
+PRINT #1, "ENDSEC;"
+PRINT #1, "DATA;"
+PRINT #1, "#1 = APPLICATION_CONTEXT('core data for automotive mechanical design processes');"
+PRINT #1, "#2 = APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#1);"
+PRINT #1, "#3 = PRODUCT_CONTEXT('',#1,'mechanical');"
+PRINT #1, "#4 = PRODUCT('LensGrid','Ellipsoid reflector','',(#3));"
+PRINT #1, "#5 = PRODUCT_DEFINITION_FORMATION('','',#4);"
+PRINT #1, "#6 = PRODUCT_DEFINITION_CONTEXT('part definition',#1,'design');"
+PRINT #1, "#7 = PRODUCT_DEFINITION('design','',#5,#6);"
+PRINT #1, "#8 = PRODUCT_DEFINITION_SHAPE('','',#7);"
+PRINT #1, "#9 = CARTESIAN_POINT('',(0.,0.,0.));"
+PRINT #1, "#10 = DIRECTION('',(0.,0.,1.000000000000000E+0));"
+PRINT #1, "#11 = DIRECTION('',(1.000000000000000E+0,0.,0.));"
+PRINT #1, "#12 = AXIS2_PLACEMENT_3D('',#9,#10,#11);"
+PRINT #1, "#13 = DIRECTION('',(0.,0.,1.000000000000000E+0));"
+PRINT #1, "#14 = DIRECTION('',(0.,0.,-1.000000000000000E+0));"
+PRINT #1, "#15 = DIRECTION('',(1.000000000000000E+0,0.,0.));"
+PRINT #1, "#16 = DIRECTION('',(0.,-1.000000000000000E+0,0.));"
+PRINT #1, "#17 = CARTESIAN_POINT('',(0.,0.,0.));"
+PRINT #1, "#18 = AXIS1_PLACEMENT('',#17,#13);"
+PRINT #1, "#19 = CARTESIAN_POINT('',(2.250000000000000E+1,0.,-1.342397641039772E+1));"
+PRINT #1, "#20 = VERTEX_POINT('',#19);"
+PRINT #1, "#21 = CARTESIAN_POINT('',(0.,0.,-1.342397641039772E+1));"
+PRINT #1, "#22 = AXIS2_PLACEMENT_3D('',#21,#13,#15);"
+PRINT #1, "#23 = CIRCLE('',#22,2.250000000000000E+1);"
+PRINT #1, "#24 = EDGE_CURVE('',#20,#20,#23,.T.);"
+PRINT #1, "#25 = CARTESIAN_POINT('',(7.500000000000000E+1,0.,6.198201607749836E+1));"
+PRINT #1, "#26 = VERTEX_POINT('',#25);"
+PRINT #1, "#27 = CARTESIAN_POINT('',(0.,0.,6.198201607749836E+1));"
+PRINT #1, "#28 = AXIS2_PLACEMENT_3D('',#27,#13,#15);"
+PRINT #1, "#29 = CIRCLE('',#28,7.500000000000000E+1);"
+PRINT #1, "#30 = EDGE_CURVE('',#26,#26,#29,.T.);"
+PRINT #1, "#31 = CARTESIAN_POINT('',(0.,0.,3.300000000000000E+2));"
+PRINT #1, "#32 = AXIS2_PLACEMENT_3D('',#31,#16,#14);"
+PRINT #1, "#33 = ELLIPSE('',#32,3.500000000000000E+2,1.166190378969060E+2);"
+PRINT #1, "#34 = SURFACE_OF_REVOLUTION('',#33,#18);"
+PRINT #1, "#35 = EDGE_CURVE('',#20,#26,#33,.T.);"
+PRINT #1, "#36 = ORIENTED_EDGE('',*,*,#24,.T.);"
+PRINT #1, "#37 = ORIENTED_EDGE('',*,*,#35,.T.);"
+PRINT #1, "#38 = ORIENTED_EDGE('',*,*,#30,.F.);"
+PRINT #1, "#39 = ORIENTED_EDGE('',*,*,#35,.F.);"
+PRINT #1, "#40 = EDGE_LOOP('',(#36,#37,#38,#39));"
+PRINT #1, "#41 = FACE_BOUND('',#40,.F.);"
+PRINT #1, "#42 = ADVANCED_FACE('',(#41),#34,.F.);"
+PRINT #1, "#43 = CARTESIAN_POINT('',(2.250000000000000E+1,0.,-1.642397641039772E+1));"
+PRINT #1, "#44 = VERTEX_POINT('',#43);"
+PRINT #1, "#45 = CARTESIAN_POINT('',(0.,0.,-1.642397641039772E+1));"
+PRINT #1, "#46 = AXIS2_PLACEMENT_3D('',#45,#13,#15);"
+PRINT #1, "#47 = CIRCLE('',#46,2.250000000000000E+1);"
+PRINT #1, "#48 = EDGE_CURVE('',#44,#44,#47,.T.);"
+PRINT #1, "#49 = CARTESIAN_POINT('',(7.500000000000000E+1,0.,5.898201607749836E+1));"
+PRINT #1, "#50 = VERTEX_POINT('',#49);"
+PRINT #1, "#51 = CARTESIAN_POINT('',(0.,0.,5.898201607749836E+1));"
+PRINT #1, "#52 = AXIS2_PLACEMENT_3D('',#51,#13,#15);"
+PRINT #1, "#53 = CIRCLE('',#52,7.500000000000000E+1);"
+PRINT #1, "#54 = EDGE_CURVE('',#50,#50,#53,.T.);"
+PRINT #1, "#55 = CARTESIAN_POINT('',(0.,0.,3.270000000000000E+2));"
+PRINT #1, "#56 = AXIS2_PLACEMENT_3D('',#55,#16,#14);"
+PRINT #1, "#57 = ELLIPSE('',#56,3.500000000000000E+2,1.166190378969060E+2);"
+PRINT #1, "#58 = SURFACE_OF_REVOLUTION('',#57,#18);"
+PRINT #1, "#59 = EDGE_CURVE('',#44,#50,#57,.T.);"
+PRINT #1, "#60 = ORIENTED_EDGE('',*,*,#48,.T.);"
+PRINT #1, "#61 = ORIENTED_EDGE('',*,*,#59,.T.);"
+PRINT #1, "#62 = ORIENTED_EDGE('',*,*,#54,.F.);"
+PRINT #1, "#63 = ORIENTED_EDGE('',*,*,#59,.F.);"
+PRINT #1, "#64 = EDGE_LOOP('',(#60,#61,#62,#63));"
+PRINT #1, "#65 = FACE_BOUND('',#64,.T.);"
+PRINT #1, "#66 = ADVANCED_FACE('',(#65),#58,.T.);"
+PRINT #1, "#67 = VECTOR('',#14,1.);"
+PRINT #1, "#68 = LINE('',#25,#67);"
+PRINT #1, "#69 = CARTESIAN_POINT('',(0.,0.,6.198201607749836E+1));"
+PRINT #1, "#70 = AXIS2_PLACEMENT_3D('',#69,#14,#15);"
+PRINT #1, "#71 = CYLINDRICAL_SURFACE('',#70,7.500000000000000E+1);"
+PRINT #1, "#72 = EDGE_CURVE('',#26,#50,#68,.T.);"
+PRINT #1, "#73 = ORIENTED_EDGE('',*,*,#30,.T.);"
+PRINT #1, "#74 = ORIENTED_EDGE('',*,*,#72,.T.);"
+PRINT #1, "#75 = ORIENTED_EDGE('',*,*,#54,.F.);"
+PRINT #1, "#76 = ORIENTED_EDGE('',*,*,#72,.F.);"
+PRINT #1, "#77 = EDGE_LOOP('',(#73,#74,#75,#76));"
+PRINT #1, "#78 = FACE_BOUND('',#77,.F.);"
+PRINT #1, "#79 = ADVANCED_FACE('',(#78),#71,.T.);"
+PRINT #1, "#80 = VECTOR('',#13,1.);"
+PRINT #1, "#81 = LINE('',#43,#80);"
+PRINT #1, "#82 = CARTESIAN_POINT('',(0.,0.,-1.642397641039772E+1));"
+PRINT #1, "#83 = AXIS2_PLACEMENT_3D('',#82,#13,#15);"
+PRINT #1, "#84 = CYLINDRICAL_SURFACE('',#83,2.250000000000000E+1);"
+PRINT #1, "#85 = EDGE_CURVE('',#44,#20,#81,.T.);"
+PRINT #1, "#86 = ORIENTED_EDGE('',*,*,#48,.T.);"
+PRINT #1, "#87 = ORIENTED_EDGE('',*,*,#85,.T.);"
+PRINT #1, "#88 = ORIENTED_EDGE('',*,*,#24,.F.);"
+PRINT #1, "#89 = ORIENTED_EDGE('',*,*,#85,.F.);"
+PRINT #1, "#90 = EDGE_LOOP('',(#86,#87,#88,#89));"
+PRINT #1, "#91 = FACE_BOUND('',#90,.F.);"
+PRINT #1, "#92 = ADVANCED_FACE('',(#91),#84,.F.);"
+PRINT #1, "#93 = CLOSED_SHELL('',(#42,#66,#79,#92));"
+PRINT #1, "#94 = MANIFOLD_SOLID_BREP('Reflector',#93);"
+PRINT #1, "#95 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );"
+PRINT #1, "#96 = ( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) );"
+PRINT #1, "#97 = ( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() );"
+PRINT #1, "#98 = UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),#95,'distance_accuracy_value','confusion accuracy');"
+PRINT #1, "#99 = ( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#98)) GLOBAL_UNIT_ASSIGNED_CONTEXT((#95,#96,#97)) REPRESENTATION_CONTEXT('3D','millimetres') )";
+PRINT #1, ";"
+PRINT #1, "#100 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#12,#94),#99);"
+PRINT #1, "#101 = SHAPE_DEFINITION_REPRESENTATION(#8,#100);"
+PRINT #1, "#102 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#4));"
+PRINT #1, "ENDSEC;"
+PRINT #1, "END-ISO-10303-21;"
+CLOSE #1
+REM V (mm)
+STATUS = LTCMD("Point XYZ 0,0,-20")
+IF STATUS <> 0 THEN
+    PRINT "Check point V manually: 0,0,-20"
+END IF
+REM F1 (mm)
+STATUS = LTCMD("Point XYZ 0,0,0")
+IF STATUS <> 0 THEN
+    PRINT "Check point F1 manually: 0,0,0"
+END IF
+REM F2 (mm)
+STATUS = LTCMD("Point XYZ 0,0,660")
+IF STATUS <> 0 THEN
+    PRINT "Check point F2 manually: 0,0,660"
+END IF
+REM Outer rim (mm)
+STATUS = LTCMD("Point XYZ 75,0,61.982016077498")
+IF STATUS <> 0 THEN
+    PRINT "Check point Outer rim manually: 75,0,61.982016077498"
+END IF
+REM Hole rim (mm)
+STATUS = LTCMD("Point XYZ 22.5,0,-13.423976410398")
+IF STATUS <> 0 THEN
+    PRINT "Check point Hole rim manually: 22.5,0,-13.423976410398"
+END IF
+REM Experimental STEP command. Use File > Import > STEP if unavailable.
+CMD$ = "ImportSTEP " + LTSTR$(MirrorFile$)
+STATUS = LTCMD(CMD$)
+IF STATUS <> 0 THEN
+    PRINT "STEP command failed. Status="; STATUS
+    PRINT CMD$
+END IF
+SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")
+SolidKey$ = LTLISTNEXT$(SolidList$)
+IF SolidKey$ = "" THEN
+    PRINT "No mirror solid detected. Import STEP manually in mm:"
+    PRINT MirrorFile$
+ELSE
+    PRINT "Inspect the imported mirror, aperture and orientation."
+END IF
+PRINT "Set specular reflection on the concave face manually: 86 percent."
+PRINT "F1 (mm): 0,0,0"
+PRINT "F2 (mm): 0,0,660"
+STATUS = LTCMD("Fit")
+PRINT "No simulation was run."
+END

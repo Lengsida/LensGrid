@@ -5,10 +5,10 @@ import assert from 'node:assert/strict'
 
 const read=(name,encoding='utf8')=>readFileSync(new URL('src/'+name,import.meta.url),encoding)
 const logo='data:image/svg+xml;base64,'+read('logo.svg','base64')
-const libs=['optics','icons','draw','macro','apod','arc','xenon','xeplots','xeui','mirror','mistep','miplots','miui']
+const libs=['optics','icons','draw','macro','apod','arc','xenon','xeplots','mirror','mistep','ltmacro','ltpackage','ltui','xeui','miplots','miui']
 const functions=libs.map(name=>{
   const src=read(name+'.mjs')
-  const names=[...src.matchAll(/^export (?:function\*?|const) (\w+)/gm)].map(m=>m[1]).join(',')
+  const names=[...src.matchAll(/^export (?:async )?(?:function\*?|const) (\w+)/gm)].map(m=>m[1]).join(',')
   assert(names)
   return 'const {'+names+'}=(()=>{\n'+strip(src)+'\nreturn {'+names+'}\n})();'
 }).join('\n')

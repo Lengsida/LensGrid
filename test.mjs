@@ -679,3 +679,112 @@ test('Focus steppers use the selected increments, do not drift, and recover from
   near(q.near,21);near(q.far,664.1)
   assert.equal(q.mode,'foci')
 })
+
+import {ltFolder,ltPlan} from './src/ltmacro.mjs'
+import {ltDownloadBlob} from './src/ltpackage.mjs'
+import {crc32} from 'node:zlib'
+const ltFixture=(opts={})=>ltPlan({lamp:arcXe({count:350}),tag:'test01',...opts})
+const ltScript=(plan,inline=true)=>[...plan.macro(inline)].join('')
+const ltEmbedded=(script,key)=>{
+  const lines=script.split('OPEN '+key+'$ FOR APPEND AS #1\r\n')[1].split('END IF\r\n')[1].split('CLOSE #1')[0]
+  return [...lines.matchAll(/PRINT #1, "([^"]*)"(;?)\r\n/g)].map(([,s,end])=>s+(end?'':'\r\n')).join('')
+}
+const ltCanonical=s=>s.replace(/^FILE_NAME.*$/m,'').replaceAll('\r\n','\n')
+test('LT macro: emitted source data matches the selected shape, power, angle and spectrum byte-for-byte',()=>{
+  const mesh=readXeMesh(vlFixture(),{name:'untrusted file name.txt'})
+  for(const shape of ['composite','cylinder','ellipsoid','sphere']){
+    const lamp=arcXe({shape,angle:mesh,spectrum:[[405,.2],[450,2],[690,0]],axis:'-Y',z:45,x:-6,flux:37,count:91})
+    const plan=ltFixture({lamp}),s=ltScript(plan)
+    assert.equal(ltEmbedded(s,'RayFile'),[...xeFile(lamp)].join(''))
+    assert.match(s,/RayDataSource .*LTSTR\$\(RayFile\$\)/)
+    assert.match(s,/XYZ 0,0,0 XYZ 0,0,1 XYZ 0,1,0/)
+    assert.doesNotMatch(s,/untrusted file|ImportSTEP|MirrorFile|BeginAllSimulations/)
+    assert.equal(plan.files.length,1)
+  }
+})
+test('LT macro: embedded ASCII has short records, no bare line breaks or shell operations',()=>{
+  const s=ltScript(ltFixture({mirror:mirrorDefaults,includeLamp:true}))
+  assert.doesNotMatch(s,/[^\x20-\x7e\r\n]|(?<!\r)\n|\r(?!\n)|\b(SYSTEM|KILL|SHELL)\b/i)
+  assert.ok(s.split('\r\n').every(line=>line.length<230))
+  assert.equal(s.match(/^IF LOF\(1\) <> 0 THEN/gm).length,2)
+  assert.equal(s.match(/^OPEN .* FOR APPEND AS #1/gm).length,2)
+  assert.match(s,/normalized/)
+  assert.equal(ltEmbedded(s,'RayFile').replaceAll('\r\n','\n'),readFileSync('examples/xenon-composite-350.txt','utf8').replaceAll('\r\n','\n'))
+})
+test('LT macro: six axes, revised f1 and f2, vertex, aperture and co-located lamp',()=>{
+  for(const axis of ['+X','-X','+Y','-Y','+Z','-Z']){
+    const lamp=arcXe({axis,x:18,y:-2,z:9,count:52})
+    const mirror={...mirrorDefaults,near:29,far:713,thickness:4,hole:axis[0]==='+'?43:0,rho:79.5}
+    const {m}=solveMirror(mirror,lamp)
+    const text=ltScript(ltFixture({lamp,mirror,includeLamp:true}))
+    for(const point of [m.f1,m.f2,m.vertex])assert.ok(text.includes('Point XYZ '+point.join(',')))
+    assert.equal(text.includes('Hole rim'),mirror.hole!==0)
+    assert.match(text,/79\.5 percent/)
+    const step=ltEmbedded(text,'MirrorFile')
+    assert.equal(ltCanonical(step),ltCanonical(mirrorSTEP(m,lamp,false)))
+    assert.equal(step.match(/MANIFOLD_SOLID_BREP/g).length,1)
+    assert.equal(ltEmbedded(text,'RayFile'),[...xeFile(lamp)].join(''))
+  }
+})
+test('LT macro: mirror-only, R/K and manual STEP options stay independent of ray export',()=>{
+  const mirror=mirrorInputs({...mirrorDefaults,...mirrorSurface(mirrorDefaults),mode:'conic'})
+  const s=ltScript(ltFixture({mirror,autoStep:false}))
+  assert.match(s,/File > Import > STEP/)
+  assert.match(s,/Point XYZ 0,0,660/)
+  assert.doesNotMatch(s,/ImportSTEP|RayFile|RayDataSource|LT_RDF_VERSION/)
+  const other=ltScript(ltFixture({mirror,points:false}),false)
+  assert.match(other,/ImportSTEP .*LTSTR\$\(MirrorFile\$\)/)
+  assert.doesNotMatch(other,/Point XYZ|PRINT #1|FOR APPEND|RayFile/)
+  assert.throws(()=>ltFixture({mirror,autoStep:false,points:false}))
+})
+test('LT macro: reject invalid geometry, unsafe filenames and command injection',()=>{
+  assert.equal(ltFolder('E:/My projects/LT9/'),'E:\\My projects\\LT9')
+  for(const folder of ['', 'relative','D:\\x\\..','D:\\file\\CON','C:\\x"','D:\\p\nEND','D:\\top&bottom','D:\\a\\','D:\\x\\A.','D:\\数据','\\\\host\\a']){
+    if(folder==='D:\\a\\')assert.equal(ltFolder(folder),'D:\\a')
+    else assert.throws(()=>ltFixture({folder}))
+  }
+  assert.throws(()=>ltFixture({tag:'bad"\nEND'}))
+  assert.throws(()=>ltFixture({lamp:arcXe({flux:-1})}))
+  assert.throws(()=>ltFixture({lamp:arcXe({axis:'-Z"\nEND'})}))
+  assert.throws(()=>ltFixture({mirror:{...mirrorDefaults,hole:151}}))
+  assert.throws(()=>ltFixture({mirror:{...mirrorDefaults,near:700}}))
+})
+test('LT ZIP: central directory, offsets, CRC and paired files match the same design',async()=>{
+  for(const options of [{},{mirror:mirrorDefaults},{mirror:mirrorDefaults,includeLamp:true}]){
+    const plan=ltFixture(options)
+    const single=await ltDownloadBlob(plan,false)
+    assert.match(await single.text(),/FOR APPEND/)
+    const bytes=Buffer.from(await (await ltDownloadBlob(plan,true)).arrayBuffer())
+    const u32=i=>bytes.readUInt32LE(i),u16=i=>bytes.readUInt16LE(i)
+    const end=bytes.length-22
+    assert.equal(u32(end),0x06054b50)
+    assert.equal(u16(end+10),plan.files.length+1)
+    let central=u32(end+16),pos=0
+    const entries=[[plan.stem+'.ltb',ltScript(plan,false)],...plan.files.map(f=>[f.name,[...f.chunks()].join('')])]
+    for(const [name,contents] of entries){
+      assert.equal(u32(central),0x02014b50)
+      assert.equal(u32(central+42),pos)
+      assert.equal(u32(pos),0x04034b50)
+      assert.equal(u16(pos+8),0)
+      const start=pos+30+u16(pos+26),stop=start+u32(pos+18)
+      assert.equal(bytes.toString('ascii',pos+30,start),name)
+      assert.equal(bytes.toString('ascii',central+46,central+46+u16(central+28)),name)
+      assert.equal(crc32(bytes.subarray(start,stop)),u32(pos+14))
+      assert.equal(u32(central+16),u32(pos+14))
+      assert.equal(ltCanonical(bytes.toString('ascii',start,stop)),ltCanonical(contents))
+      if(name.endsWith('.ltb'))assert.doesNotMatch(contents,/PRINT #1|FOR APPEND/)
+      else assert.ok(entries[0][1].includes(name))
+      pos=stop;central+=46+u16(central+28)
+    }
+    assert.equal(pos,u32(end+16))
+    assert.equal(central,end)
+  }
+})
+test('LT published macros match standalone exports with the demo data',()=>{
+  for(const mirror of [null,mirrorDefaults]){
+    const plan=ltFixture({mirror,tag:'demo350'})
+    const sample=readFileSync('examples/'+plan.stem+'.ltb','utf8')
+    const comparable=s=>s.replace(/^PRINT #1, "FILE_NAME.*$/gm,'').replaceAll('\r\n','\n')
+    assert.equal(comparable(sample),comparable(ltScript(plan)))
+  }
+})

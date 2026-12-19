@@ -1,3 +1,4 @@
+import {openLTExport} from './ltui.mjs'
 import {xeSampleText,xeSampleMesh,isXeMesh,isXeVL,isXeVLText,isXeSample,xeMeshInfo,xeMeshText} from './apod.mjs'
 import {arcDefaults,arcOffset,arcParts,arcErrors,arcIsPaper,arcLabels,arcColors} from './arc.mjs'
 import {xeComposite,xePolarAxis,xeArcModel,xeDefaults,xeErrors,xeSampler,xeVolume,xeLength,xeJSON,readXeJSON,readXeCurve,xeFile} from './xenon.mjs'
@@ -372,7 +373,7 @@ export function initXenon({modal,toast,storage}){
       '<p>角度分布 '+$('xeAngleText').textContent+'　光谱 '+$('xeWaveText').textContent+' · '+(p.flux===null?'归一化 1 W':p.flux+' W')+'</p>'+
       (composite?'<div class="arcSummary"><b>子光源</b><b>中心坐标 (mm)</b><b>条数</b><b>功率 (W)</b>'+xeArcModel(p).sources.map(q=>'<span style="color:'+arcColors[q.id]+'">'+arcLabels[q.id]+'</span><span>('+q.center_mm.map(fmt).join(', ')+')</span><span>'+q.count+'</span><span>'+fmt(q.power_W)+'</span>').join('')+'</div>':'')+
       '<div class="xeDownloads">'+
-      [['txt','lamp','LightTools 光线文件 (.txt)','ASCII RDF 2.0 · 起点单位 μm · 待 LT 9.0 实机验证'],['csv','sheet','光线明细 (.csv)','起点 mm、方向余弦、权重、波长与功率'],['json','code','氙灯模型 (.json)','保存全部参数和自定义曲线，可重新导入']].map(([ext,ic,title,desc])=>'<button data-format="'+ext+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span><i>'+icon('download')+'</i></button>').join('')+
+      [['ltb','code','LightTools 宏 (.ltb)','导入当前氙灯光线 · 可下载配套数据包'],['txt','lamp','LightTools 光线文件 (.txt)','ASCII RDF 2.0 · 起点单位 μm · 待 LT 9.0 实机验证'],['csv','sheet','光线明细 (.csv)','起点 mm、方向余弦、权重、波长与功率'],['json','code','氙灯模型 (.json)','保存全部参数和自定义曲线，可重新导入']].map(([ext,ic,title,desc])=>'<button data-format="'+ext+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span><i>'+icon('download')+'</i></button>').join('')+
       '</div><p class="xeFine">TXT 包含起点、方向、功率权重和波长，不创建几何实体。请在 LightTools 中按光线数据源导入，勿作为宏运行。</p>','关闭')
     if(isXeMesh(p.angle)){
       const note=document.createElement('div'),info=xeMeshInfo(p.angle)
@@ -380,7 +381,12 @@ export function initXenon({modal,toast,storage}){
       note.textContent=(p.angle.name||'粘贴数据')+' · '+info.order+' · 峰值 '+info.peak+'。生成的光线已包含切趾，导入时请勿重复施加。'
       $('dialogContent').querySelector('.xeDownloads').before(note)
     }
-    for(const b of all('[data-format]'))b.onclick=()=>{$('modal').close();generate(b.dataset.format)}
+    for(const b of all('[data-format]'))b.onclick=()=>{
+      $('modal').close()
+      if(b.dataset.format==='ltb'){
+        openLTExport({modal,toast,lamp:{...p},back:$('xeGenerate').onclick})
+      }else generate(b.dataset.format)
+    }
   }
   const help='<h3>双柱一球 · 三个同轴面光源</h3><p>参考朱新新等《弧光灯热流标定系统光源的仿真设计》第 2 节。X、Y、Z 为阴极点，灯轴指向阳极。两圆柱从阴极点起算，球心位于极间距的 7% 处。球、小圆柱、大圆柱的总功率比默认为 1 ∶ 11.5 ∶ 5。可在“尺寸与功率比”中修改。</p>'+
     '<p>用球面和两个含端面的圆柱面采样。为保留切趾文件的全局角度分布，按极角累计概率匹配表面法线的轴向分量，侧面法线与光线同方位。遇到指向内部的光线，将起点移至对侧。此近似不保证逐条沿法线发射，偏向一侧的配光可能改变两侧起点密度。</p>'+
@@ -389,7 +395,9 @@ export function initXenon({modal,toast,storage}){
     '<h3>角度切趾</h3><p>从右上角“导入”选择 TXT，或点击“角度切趾”粘贴全文。V-L 单列角度中心表自动识别行序，假设各方位共用该列强度。请保留表头和零值行。单列 SPHEREMESH 需覆盖全周方位角，首行默认对应最大极角一侧。请按原始文件约定核对行序。双柱一球的 0° 指向阴极，180° 指向阳极，单体模型的 0° 沿选定的灯轴。方位角均匀。按文件本身的范围采样，不额外截取论文的 27° 至 122°。</p>'+
     '<p>示例 xenon(1).txt 以 72 格覆盖 0° 至 180°。等宽分格时，按每格相对强度乘对应立体角分配功率。若数据包含两端点，请改为端点模式，按 cos θ 线性插值。两列角度与强度数据也采用这种插值。极坐标图按强度最大值归一化。</p>'+
     '<h3>适用范围</h3><p>三个子光源共用角度与光谱设置，波长独立采样，固定随机种子可重复生成。未建模电极、石英泡壳、弧心亮度梯度或电弧漂移。采样点只表示光线起点，填色仅示意形状，未执行系统光线追迹。</p>'
-  const guide='<h3>导出与核对</h3><p>点击“生成光源”，下载 LightTools 光线文件。在新的空白模型中选择光线数据源，尝试导入 ASCII TXT。建议先用少量光线检查尺寸、中心位置、方向和总辐射功率。文件已含全局偏移，避免二次平移。</p>'+
+  const guide='<h3>LightTools 宏</h3><p>点击“生成光源 → LightTools 宏”，填写电脑上已创建的英文目录。选择宏包后把压缩包内的文件解压到该目录，在空白 3D 模型中运行 .ltb。宏调用 RayDataSource，光线已含空间位置、方向、切趾和光谱。请保留 TXT，勿重复导入或偏移。</p>'+
+    '<p>单个宏会尝试在指定目录写出 TXT。若 BASIC 文件写入或光线导入报错，改用宏包并手动载入 TXT。定位依次取原点 (0,0,0)、Z 轴点 (0,0,1)、Y 轴点 (0,1,0)。</p>'+
+    '<h3>导出与核对</h3><p>点击“生成光源”，下载 LightTools 光线文件。在新的空白模型中选择光线数据源，尝试导入 ASCII TXT。建议先用少量光线检查尺寸、中心位置、方向和总辐射功率。文件已含全局偏移，避免二次平移。</p>'+
     '<h3>数据约定</h3><p>ASCII RDF 2.0 每行依次为起点 X、Y、Z（μm），方向余弦 l、m、n，功率占比和波长（nm）。CSV 用 mm 并附每条光线的功率。组合模型中 spot、core、outer 分别标记阴极斑、核心区和非核心区。JSON 用于恢复设计。TXT 在 LightTools 9.0 中的导入仍待实机验证。</p>'+
     '<p><a target="_blank" rel="noopener noreferrer" href="https://picture.iczhiku.com/resource/eetop/WYktazdUiUOSQVMc.pdf#page=900">格式参考 · Sentaurus Device User Guide（联网）</a></p>'
   $('xeGuide').onclick=()=>modal('LightTools 导入说明',guide)

@@ -758,6 +758,27 @@ body:has(.miFull){overflow:hidden}
  #miPage .tag{display:none}
 }
 
+/* LightTools macro export */
+.ltForm{display:grid;gap:12px;line-height:1.55;min-width:0}
+.ltCaption,.ltSummary{overflow-wrap:anywhere}
+.ltCaption{font-weight:600;color:var(--ink)}
+.ltSummary{padding:9px 12px;background:#eff5ff;border-radius:8px;color:#234b88;font-size:.9rem}
+.ltOption{display:flex;align-items:center;gap:9px;font-size:.94rem;cursor:pointer;color:#233952}
+.ltOption input{width:17px;height:17px;flex:none;margin:0;accent-color:var(--blue)}
+.ltMir{display:grid;gap:8px}
+.ltHint,#ltStatus{font-size:.875rem;color:#51647c;overflow-wrap:anywhere}
+.ltFolder{color:var(--ink)}
+.ltFolder input{font-family:Consolas,monospace}
+.ltChoices{display:flex;gap:10px;margin-top:3px}
+.ltChoices button{flex:1;font-size:.9rem;gap:6px;padding:0 8px;min-height:39px}
+#ltStatus{color:#2052c2}
+#ltStatus.ltProblem{color:#aa3416}
+@media(max-width:500px){
+ .ltChoices{flex-direction:column;gap:8px}
+ .ltForm{gap:9px}
+ .ltFolder input{font-size:1rem}
+}
+
 </style>
 
 </head>
@@ -2086,7 +2107,519 @@ function xeSpectrumSVG(p,w,h){
 
 return {xeVolumeSVG,xePolarSVG,xeSpectrumSVG}
 })();
+const {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}=(()=>{
+// Prolate ellipsoid, near vertex at s=0, mechanical axis from F1 to F2.
+// Lengths are mm. The attached arc's two flat bases share the F1 plane.
+
+
+const mirrorDefaults=Object.freeze({mode:'foci',near:20,far:680,diameter:150,hole:45,thickness:3,rho:86})
+const miFmt=(v,n=8)=>String(+v.toPrecision(n))
+function mirrorFrame(axis){
+  const s=axis[0]==='+'?1:-1
+  if(axis[1]==='X')return [[0,0,-s],[0,1,0],[s,0,0]]
+  if(axis[1]==='Y')return [[1,0,0],[0,0,-s],[0,s,0]]
+  return [[s,0,0],[0,1,0],[0,0,s]]
+}
+function mirrorPoint(m,x,y,z){
+  return m.f1.map((v,i)=>v+x*m.u[i]+y*m.v[i]+z*m.w[i])
+}
+const mirrorSag=(m,r)=>r*r/(m.R+Math.sqrt(Math.max(0,m.R*m.R-m.g*r*r)))
+function mirrorInputs(p){
+  const keys=['mode','diameter','hole','thickness','rho',...(p.mode==='foci'?['near','far']:['R','K'])]
+  return Object.fromEntries(keys.map(k=>[k,p[k]]))
+}
+// Keep the two parameter pairs synchronized even while an unrelated input
+// (e.g. aperture) is invalid. Only the last edited pair is authoritative.
+function mirrorSurface(p){
+  if(p.mode==='conic'){
+    if(!(p.R>0&&p.K>-1&&p.K<0))return {}
+  }else if(!(p.near>0&&p.far>p.near))return {}
+  let {near,far}=p
+  if(p.mode==='conic'){
+    const ecc=Math.sqrt(-p.K)
+    near=p.R/(1+ecc)
+    far=p.R*(1+ecc)/(1+p.K)
+  }
+  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
+  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
+  const g=p.mode==='conic'?1+K:near*far/(a*a)
+  return {near,far,a,b,c,e,R,K,g}
+}
+function editMirrorValue(p,key,value){
+  const mode=key==='near'||key==='far'?'foci':key==='R'||key==='K'?'conic':p.mode
+  if(mode===p.mode)return {...p,[key]:value}
+  return mirrorInputs({...p,...mirrorSurface(p),mode,[key]:value})
+}
+function adjustMirrorFocus(p,key,delta){
+  const value=p.mode==='foci'?p[key]:mirrorSurface(p)[key]
+  if(!Number.isFinite(value))return p
+  const next=Number((value+delta).toPrecision(14))
+  return editMirrorValue(p,key,next)
+}
+function solveMirror(p,lamp){
+  const errs={}
+  const valid=(k,name,lo,hi)=>{
+    const x=p[k]
+    if(!Number.isFinite(x)||x<lo||x>hi)errs[k]=name+'应在 '+lo+' 至 '+hi+' 之间'
+  }
+  valid('diameter','镜口直径',.01,1e5)
+  valid('hole','顶孔直径',0,1e5)
+  valid('thickness','镜体轴向厚度',.001,1e4)
+  valid('rho','反射率 (%)',0,100)
+  if(p.hole>=p.diameter)errs.hole='顶孔直径必须小于镜口直径'
+  if(p.hole>0&&p.hole<.001)errs.hole='顶孔直径请设为 0 或至少 0.001 mm'
+  if(p.mode==='foci'){
+    valid('near','近焦距 f₁',.01,1e6)
+    valid('far','远焦距 f₂',.01,1e6)
+    if(p.near>=p.far)errs.far='远焦距 f₂ 必须大于近焦距 f₁'
+  }else if(p.mode==='conic'){
+    valid('R','顶点曲率半径 R',.01,1e6)
+    if(!Number.isFinite(p.K)||p.K<=-1||p.K>=0)errs.K='长旋转椭球要求 −1 < K < 0'
+  }else errs.mode='未知的椭球参数类型'
+  if(lamp?.shape!=='composite')errs.lamp='请选择双柱一球组合氙灯'
+  else if(Object.keys(xeErrors(lamp)).length)errs.lamp='请先修正氙灯建模中的无效参数'
+  if(Object.keys(errs).length)return {errs}
+  const {near,far,a,b,c,e,R,K,g}=mirrorSurface(p)
+  const ri=p.hole/2,ro=p.diameter/2
+  if(near<.01-1e-12||far>1e6+1e-8||!Number.isFinite(far)||!(K<0&&K>-1))errs.R='请调整面型，使焦距在 0.01 至 1000000 mm 内'
+  if(ro>=b)errs.diameter='本模型取近顶点一侧，镜口直径须小于 2b ≈ '+miFmt(2*b)+' mm'
+  if(ro-ri<.001)errs.hole='环带的径向宽度须至少为 0.001 mm'
+  if(Object.keys(errs).length)return {errs}
+  const [u,v,w]=mirrorFrame(lamp.axis),f1=[lamp.x,lamp.y,lamp.z]
+  const m={...mirrorInputs(p),near,far,a,b,c,e,R,K,g,ri,ro,u,v,w,f1,axis:lamp.axis,spacing:far-near}
+  const at=z=>mirrorPoint(m,0,0,z)
+  const start=mirrorSag(m,ri),end=mirrorSag(m,ro)
+  const alpha=Math.atan2(ri,near-start),beta=Math.atan2(ro,near-end)
+  Object.assign(m,{start,end,depth:end-start,vertex:at(-near),f2:at(m.spacing),center:at(c),
+    left:at(0),spot:at(arcOffset(lamp.arc)),outerEnd:at(lamp.arc.outerH),coreEnd:at(lamp.arc.coreH),
+    alpha:alpha*180/Math.PI,beta:beta*180/Math.PI,omega:2*Math.PI*(Math.cos(alpha)-Math.cos(beta)),
+    outputAngle:Math.atan2(ro,far-end)*180/Math.PI,mag:far/near})
+  const A=lamp.arc
+  if(A.outerR>=ro||mirrorSag(m,A.outerR)>=near)errs.diameter='组合氙灯与镜面干涉或超出镜口，请检查半径与近焦距'
+  if(A.outerH>=m.spacing)errs.far='第二焦点落在发光区内，请增大两焦点间距'
+  if(Object.keys(errs).length)return {errs}
+  return {m,errs}
+}
+function mirrorJSON(p,lamp){
+  const {m,errs}=solveMirror(p,lamp)
+  if(!m)throw Error(Object.values(errs)[0])
+  return JSON.stringify({schema:'LensGrid/Mirror/1',inputs:mirrorInputs(p),xenon:JSON.parse(xeJSON(lamp)),
+    geometry:{units:'mm',axis:m.axis,datum:'F1 = common left base center of both cylinders',F1:m.f1,F2:m.f2,
+      cylinderLeftCenter:m.left,cathodeSpotCenter:m.spot,vertex:m.vertex,center:m.center,
+      semiMajor:m.a,semiMinor:m.b,eccentricity:m.e,near:m.near,far:m.far,vertexRadius:m.R,conic:m.K,
+      innerSag:m.start,outerSag:m.end,axialDepth:m.depth,acceptanceFromCathode_deg:[m.alpha,m.beta],
+      solidAngle_sr:m.omega,paraxialMagnificationAbs:m.mag,reflectancePercent:m.rho,
+      rearSurface:'front surface translated by -thickness along axis'}},null,2)
+}
+function readMirrorJSON(text){
+  const obj=JSON.parse(text)
+  if(obj?.schema!=='LensGrid/Mirror/1'||!obj.inputs||!obj.xenon)throw Error('请选择包含镜面和氙灯的组合 JSON')
+  const lamp=readXeJSON(JSON.stringify(obj.xenon)),p=mirrorInputs(obj.inputs)
+  const {m,errs}=solveMirror(p,lamp)
+  if(!m)throw Error(Object.values(errs)[0])
+  return {p,lamp}
+}
+function mirrorProfile(m,n=256){
+  const rows=['radius_mm,sag_mm,back_sag_mm,x_mm,y_mm,z_mm,normal_x,normal_y,normal_z']
+  for(let i=0;i<=n;i++){
+    const r=m.ri+(m.ro-m.ri)*i/n,z=mirrorSag(m,r),v=m.R-m.g*z,h=Math.hypot(r,v)
+    const norm=m.w.map((d,j)=>(v*d-r*m.u[j])/h)
+    rows.push([r,z,z-m.thickness,...mirrorPoint(m,r,0,z-m.near),...norm].map(x=>miFmt(x,14)).join(','))
+  }
+  return rows.join('\r\n')+'\r\n'
+}
+// Local coordinates centered at F1. Pick the forward intersection from inside
+// the ellipsoid, reject the far branch and both apertures, reflect once.
+function mirrorBounce(m,[x,y,z],[l,k,n]){
+  const s=z+m.near
+  const A=l*l+k*k+m.g*n*n,B=x*l+y*k+(m.g*s-m.R)*n,C=x*x+y*y+s*(m.g*s-2*m.R)
+  const disc=B*B-A*C
+  if(C>=0||disc<0||A<=0)return null
+  const root=Math.sqrt(disc),t=B>0?-C/(B+root):(root-B)/A
+  const X=x+t*l,Y=y+t*k,Z=s+t*n,r=Math.hypot(X,Y)
+  if(Z>m.a||r<m.ri-1e-9||r>m.ro+1e-9)return null
+  const v=m.g*Z-m.R,h=2*(l*X+k*Y+n*v)/(X*X+Y*Y+v*v)
+  const L=l-X*h,M=k-Y*h,N=n-v*h,dt=(m.far-Z)/N
+  const xy=dt>0&&Number.isFinite(dt)?[X+L*dt,Y+M*dt]:null
+  return {hit:[X,Y,Z-m.near],out:[L,M,N],xy}
+}
+function mirrorTrace(m,lamp){
+  const count=Math.min(20000,lamp.count),sample=xeSampler({...lamp,count})
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  let intercepted=0,atPlane=0,hitCount=0
+  const points=[]
+  for(let i=0;i<count;i++){
+    const {local,direction,weight,source}=sample()
+    const q=mirrorBounce(m,local,[dot(m.u,direction),dot(m.v,direction),dot(m.w,direction)])
+    if(!q)continue
+    intercepted+=weight;hitCount++
+    if(!q.xy||m.rho===0)continue
+    const [x,y]=q.xy
+    points.push({x,y,r:Math.hypot(x,y),weight,source})
+    atPlane+=weight
+  }
+  points.sort((a,b)=>a.r-b.r)
+  let sum=0,r80=null
+  for(const q of points){sum+=q.weight;if(sum>=.8*atPlane){r80=q.r;break}}
+  return {points,hitCount,count,intercepted,planeFraction:atPlane*m.rho/100,r80}
+}
+
+return {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}
+})();
+const {mirrorSTEP}=(()=>{
+// Analytic AP214 B-rep in world coordinates. The mirror is an annulus
+// between two translated, trimmed ellipses of revolution (axial thickness).
+
+
+function mirrorSTEP(m,lamp,assembly=false){
+  const rows=[],solids=[]
+  function add(expr){
+    const id='#'+(rows.length+1)
+    rows.push(id+' = '+expr+';')
+    return id
+  }
+  const real=x=>x===0?'0.':x.toExponential(15).replace('e','E')
+  const tf=b=>b?'.T.':'.F.'
+  const entity=(type,...args)=>add(type+"('',"+args.join(',')+")")
+  const xyz=(name,v)=>entity(name,'('+v.map(real).join(',')+')')
+  const point=v=>xyz('CARTESIAN_POINT',v),dir=v=>xyz('DIRECTION',v)
+  const pt=(x,z)=>point(mirrorPoint(m,x,0,z))
+  const place=(p,n,r)=>entity('AXIS2_PLACEMENT_3D',p,n,r)
+  const context=add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')")
+  add("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,"+context+")")
+  const product=add("PRODUCT('LensGrid','Ellipsoid reflector','',("+entity('PRODUCT_CONTEXT',context,"'mechanical'")+"))")
+  const form=entity('PRODUCT_DEFINITION_FORMATION',"''",product)
+  const def=add("PRODUCT_DEFINITION('design','',"+form+","+add("PRODUCT_DEFINITION_CONTEXT('part definition',"+context+",'design')")+")")
+  const shape=entity('PRODUCT_DEFINITION_SHAPE',"''",def)
+  const origin=place(point([0,0,0]),dir([0,0,1]),dir([1,0,0]))
+  const forward=dir(m.w),backward=dir(m.w.map(x=>-x)),radial=dir(m.u),normal=dir(m.v.map(x=>-x))
+  const axis=entity('AXIS1_PLACEMENT',pt(0,0),forward)
+  function ring(r,z){
+    const p=pt(r,z),v=entity('VERTEX_POINT',p)
+    const edge=r?entity('EDGE_CURVE',v,v,entity('CIRCLE',place(pt(0,z),forward,radial),real(r)),'.T.'):null
+    return {p,v,edge,z,r}
+  }
+  function loop(...edges){
+    const list=edges.filter(([e])=>e).map(([edge,b])=>entity('ORIENTED_EDGE','*','*',edge,tf(b)))
+    return entity('EDGE_LOOP','('+list.join(',')+')')
+  }
+  function face(surface,bound,orientation,sense){
+    return entity('ADVANCED_FACE','('+entity('FACE_BOUND',bound,tf(orientation))+')',surface,tf(sense))
+  }
+  function solid(name,faces){
+    const shell=entity('CLOSED_SHELL','('+faces.join(',')+')')
+    solids.push(add("MANIFOLD_SOLID_BREP('"+name+"',"+shell+")"))
+  }
+  function band(lo,hi,curve,surface,orientation,sense){
+    const seam=entity('EDGE_CURVE',lo.v,hi.v,curve,'.T.')
+    return face(surface,loop([lo.edge,true],[seam,true],[hi.edge,false],[seam,false]),orientation,sense)
+  }
+  function shell(dz,rear){
+    const lo=ring(m.ri,m.start-m.near+dz),hi=ring(m.ro,m.end-m.near+dz)
+    const ellipse=entity('ELLIPSE',place(pt(0,m.c+dz),normal,backward),real(m.a),real(m.b))
+    return {lo,hi,surface:band(lo,hi,ellipse,entity('SURFACE_OF_REVOLUTION',ellipse,axis),rear,rear)}
+  }
+  function wall(lo,hi,direction,orientation,sense){
+    const line=entity('LINE',lo.p,entity('VECTOR',direction,'1.'))
+    const surface=entity('CYLINDRICAL_SURFACE',place(pt(0,lo.z),direction,radial),real(lo.r))
+    return band(lo,hi,line,surface,orientation,sense)
+  }
+  const front=shell(0,false),rear=shell(-m.thickness,true)
+  const faces=[front.surface,rear.surface,wall(front.hi,rear.hi,backward,false,true)]
+  if(m.ri)faces.push(wall(rear.lo,front.lo,forward,false,false))
+  solid('Reflector',faces)
+  if(assembly){
+    const a=lamp.arc
+    for(const key of ['outer','core']){
+      const r=a[key+'R'],h=a[key+'H'],lo=ring(r,0),hi=ring(r,h)
+      const cap=(q,top)=>face(entity('PLANE',place(pt(0,q.z),forward,radial)),loop([q.edge,top]),true,top)
+      solid('Xenon '+key,[wall(lo,hi,forward,true,true),cap(hi,true),cap(lo,false)])
+    }
+    const d=arcOffset(a),r=a.spotR
+    const sphere=entity('SPHERICAL_SURFACE',place(pt(0,d),forward,radial),real(r))
+    const pole=entity('VERTEX_LOOP',entity('VERTEX_POINT',pt(0,d-r)))
+    solid('Cathode spot',[face(sphere,pole,true,true)])
+  }
+  const mm=add('( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )')
+  const rad=add('( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )')
+  const sr=add('( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )')
+  const tol=add("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),"+mm+",'distance_accuracy_value','confusion accuracy')")
+  const ctx=add("( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(("+tol+")) GLOBAL_UNIT_ASSIGNED_CONTEXT(("+[mm,rad,sr].join(',')+")) REPRESENTATION_CONTEXT('3D','millimetres') )")
+  const rep=entity('ADVANCED_BREP_SHAPE_REPRESENTATION','('+[origin,...solids].join(',')+')',ctx)
+  add('SHAPE_DEFINITION_REPRESENTATION('+shape+','+rep+')')
+  add("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,("+product+"))")
+  return ['ISO-10303-21;','HEADER;', "FILE_DESCRIPTION(('LensGrid geometry in mm'),'2;1');",
+    "FILE_NAME('LensGrid.step','"+new Date().toISOString().slice(0,19)+"',('LensGrid'),('LensGrid'),'LensGrid','LensGrid','');",
+    "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",'ENDSEC;','DATA;',...rows,'ENDSEC;','END-ISO-10303-21;',''].join('\r\n')
+}
+
+return {mirrorSTEP}
+})();
+const {ltDefaultFolder,ltFolder,ltPlan}=(()=>{
+// LightTools BASIC import macros. Build the same global coordinates and data
+// as the native TXT/STEP exports. No user-supplied command strings.
+
+
+
+
+const ltDefaultFolder='D:\\LensGrid'
+function ltFolder(raw){
+  const path=String(raw).replaceAll('/','\\').replace(/\\+$/,'')
+  const parts=path.slice(3).split('\\')
+  if(!/^[A-Za-z]:\\/.test(path)||path.length>150||parts.some(s=>!/^[-.A-Za-z0-9_ ()]+$/.test(s)||
+     s.startsWith(' ')||/[. ]$/.test(s)||/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)))
+    throw Error('请填写 Windows 本地文件夹，例如 D:\\LensGrid。用英文、数字、空格、点、括号、短横线或下划线，最多 150 个字符。')
+  return path
+}
+const xyz=point=>point.map(n=>String(+n.toFixed(12))).join(',')
+const crlf=lines=>lines.join('\r\n')+'\r\n'
+function ltLampNotes(p){
+  const lines=['REM Source '+p.shape+' at '+xyz([p.x,p.y,p.z])+' mm, axis '+p.axis+', polar zero '+xePolarAxis(p),
+    'REM Rays '+p.count+', radiant flux '+(p.flux??1)+' W'+(p.flux===null?' (normalized)':'')+', '+(p.spectrum?'sampled spectrum':p.wavelength+' nm'),
+    'REM RDF has global positions in um. Do not offset, rotate or apodize again.']
+  if(p.shape==='composite'){
+    for(const q of xeArcModel(p).sources)lines.push('REM '+q.id+' R='+q.radius_mm+(q.height_mm?' H='+q.height_mm:'')+
+      ' center='+xyz(q.center_mm)+' mm, W='+q.power_W+', rays='+q.count)
+  }else lines.push('REM Diameter='+p.diameter+' length='+xeLength(p)+' mm')
+  return lines
+}
+function ltMirrorNotes(m){
+  return [
+    'REM Near branch. Axis '+m.axis+', F1 = both cylinder bases. World mm.',
+    'REM F1='+xyz(m.f1)+' F2='+xyz(m.f2)+' vertex='+xyz(m.vertex),
+    'REM f1='+m.near+' f2='+m.far+' R='+m.R+' K='+m.K,
+    'REM Diameter='+m.diameter+' hole='+m.hole+' thickness='+m.thickness,
+    'REM Apply specular reflectance '+m.rho+' percent manually to the concave face.'
+  ]
+}
+// Standalone macros materialize generated ASCII records. Never splice paths,
+// filenames from imports, or free text from project files into these records.
+function ltPrintRecords(chunk){
+  if(!chunk.endsWith('\r\n'))throw Error('宏数据缺少行结束符')
+  const rows=chunk.slice(0,-2).split('\r\n')
+  return crlf(rows.map(line=>{
+    if(/["\x00-\x1f\x7f-\uffff]/.test(line))throw Error('宏数据包含异常字符')
+    const parts=[]
+    while(line.length>175){
+      parts.push('PRINT #1, "'+line.slice(0,175)+'";')
+      line=line.slice(175)
+    }
+    parts.push('PRINT #1, "'+line+'"')
+    return parts.join('\r\n')
+  }))
+}
+function ltPoint(label,point){
+  return ['REM '+label+' (mm)','STATUS = LTCMD("Point XYZ '+xyz(point)+'")',
+    'IF STATUS <> 0 THEN','    PRINT "Check point '+label+' manually: '+xyz(point)+'"','END IF']
+}
+function ltCommands(m,withRays,points,autoStep){
+  const rows=[]
+  if(m&&points){
+    rows.push(...ltPoint('V',m.vertex),...ltPoint('F1',m.f1),...ltPoint('F2',m.f2),
+      ...ltPoint('Outer rim',mirrorPoint(m,m.ro,0,m.end-m.near)))
+    if(m.ri)rows.push(...ltPoint('Hole rim',mirrorPoint(m,m.ri,0,m.start-m.near)))
+  }
+  if(m){
+    if(autoStep)rows.push(
+      'REM Experimental STEP command. Use File > Import > STEP if unavailable.',
+      'CMD$ = "ImportSTEP " + LTSTR$(MirrorFile$)',
+      'STATUS = LTCMD(CMD$)',
+      'IF STATUS <> 0 THEN','    PRINT "STEP command failed. Status="; STATUS','    PRINT CMD$','END IF',
+      'SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")',
+      'SolidKey$ = LTLISTNEXT$(SolidList$)',
+      'IF SolidKey$ = "" THEN','    PRINT "No mirror solid detected. Import STEP manually in mm:"',
+      '    PRINT MirrorFile$','ELSE','    PRINT "Inspect the imported mirror, aperture and orientation."','END IF')
+    else rows.push('PRINT "Use File > Import > STEP (mm), preserving the global origin:"','PRINT MirrorFile$')
+    rows.push('PRINT "Set specular reflection on the concave face manually: '+m.rho+' percent."',
+      'PRINT "F1 (mm): '+xyz(m.f1)+'"','PRINT "F2 (mm): '+xyz(m.f2)+'"')
+  }
+  if(withRays)rows.push(
+    'REM Global ray data: origin, +Z, +Y. No emitter solids or duplicate offsets.',
+    'CMD$ = "RayDataSource " + LTSTR$(RayFile$)',
+    'CMD$ = CMD$ + " XYZ 0,0,0 XYZ 0,0,1 XYZ 0,1,0"',
+    'STATUS = LTCMD(CMD$)',
+    'IF STATUS <> 0 THEN','    PRINT "RayDataSource failed. Status="; STATUS',
+    '    PRINT CMD$','    PRINT "Use Insert > Source > Ray Data File and check the origin and axes."','    END','END IF',
+    'PRINT "Check source position, power, spectrum and directions before tracing."')
+  rows.push('STATUS = LTCMD("Fit")','PRINT "No simulation was run."','END')
+  return crlf(rows)
+}
+
+function ltPlan({lamp,mirror=null,includeLamp=false,points=true,autoStep=true,folder=ltDefaultFolder,tag}){
+  const path=ltFolder(folder)
+  if(!/^[A-Za-z0-9]{6,20}$/.test(tag)||typeof tag!=='string')throw Error('文件编号无效')
+  const error=Object.values(xeErrors(lamp))[0]
+  if(error)throw Error(error)
+  let m=null
+  if(mirror){
+    const result=solveMirror(mirror,lamp)
+    if(!result.m)throw Error(Object.values(result.errs)[0])
+    m=result.m
+  }
+  const withRays=!m||includeLamp
+  if(m&&!autoStep&&!points&&!withRays)throw Error('请至少选择一个宏操作')
+  const stem='LensGrid_'+(m?(withRays?'Mirror_Xenon':'Mirror'):'Xenon')+'_'+tag
+  const files=[]
+  if(m)files.push({name:stem+'.step',key:'MirrorFile$',chunks:()=>[mirrorSTEP(m,lamp,false)]})
+  if(withRays)files.push({name:stem+'.txt',key:'RayFile$',chunks:()=>xeFile(lamp)})
+  const head=['REM LensGrid / LightTools 9.0 BASIC. Runtime unverified.',
+    'REM Start in a new, empty 3D model, millimeters. No deletion, no ray trace.',
+    ...(m?ltMirrorNotes(m):[]),...(withRays?ltLampNotes(lamp):[]),
+    'Folder$ = "'+path+'"',...files.map(f=>f.key+' = Folder$ + "\\'+f.name+'"'),
+    'STATUS = LTCMD("\\V3D")','IF STATUS <> 0 THEN','    PRINT "Cannot activate the 3D view."','    END','END IF']
+  if(m)head.push('SolidList$ = LTDBLIST$("COMPONENTS[1]", "SOLID")',
+    'SolidKey$ = LTLISTNEXT$(SolidList$)','IF SolidKey$ <> "" THEN',
+    '    PRINT "Existing solid detected. Open a new empty model."','    END','END IF')
+  const tail=ltCommands(m,withRays,points,autoStep)
+  function* macro(embedded){
+    yield crlf(head)
+    if(embedded){
+      yield 'REM Output folder must already exist. Refuse to overwrite nonempty data files.\r\n'
+      for(const f of files){
+        yield crlf(['OPEN '+f.key+' FOR APPEND AS #1','IF LOF(1) <> 0 THEN','    CLOSE #1',
+          '    PRINT "File exists. Export a fresh macro or select a new folder:"','    PRINT '+f.key,'    END','END IF'])
+        for(const chunk of f.chunks())yield ltPrintRecords(chunk)
+        yield 'CLOSE #1\r\n'
+      }
+    }
+    yield tail
+  }
+  return {stem,files,macro,rayCount:withRays?lamp.count:0}
+}
+
+return {ltDefaultFolder,ltFolder,ltPlan}
+})();
+const {ltDownloadBlob}=(()=>{
+// STORE-only ZIP. Keep the ray stream in bounded chunks and avoid converting
+// the entire file to one JS string. Names and records are generated ASCII.
+const crcTable=Uint32Array.from({length:256},(_,v)=>{
+  for(let k=0;k<8;k++)v=(v>>>1)^((v&1)?0xedb88320:0)
+  return v
+})
+function ltZipHeader(size,fields){
+  const bytes=new Uint8Array(size),view=new DataView(bytes.buffer)
+  for(const [offset,value,wide] of fields)view[wide?'setUint32':'setUint16'](offset,value,true)
+  return bytes
+}
+const encode=new TextEncoder()
+async function ltDownloadBlob(plan,pack,progress=()=>{}){
+  let blocks=0
+  const entries=[{name:plan.stem+'.ltb',chunks:()=>plan.macro(!pack)},...(pack?plan.files:[])]
+  const out=[],central=[]
+  let offset=0
+  for(const entry of entries){
+    const name=encode.encode(entry.name),data=[]
+    let size=0,crc=0xffffffff
+    for(const chunk of entry.chunks()){
+      const bytes=encode.encode(chunk)
+      size+=bytes.length
+      if(pack)for(let i=0;i<bytes.length;i++)crc=crcTable[(crc^bytes[i])&255]^(crc>>>8)
+      data.push(bytes)
+      if(bytes.length>30000&&++blocks%4===0){
+        progress(Math.min(99,Math.floor(100*2048*blocks/Math.max(1,plan.rayCount))))
+        await new Promise(resolve=>setTimeout(resolve,0))
+      }
+    }
+    if(!pack)return new Blob(data,{type:'application/octet-stream'})
+    crc=(crc^0xffffffff)>>>0
+    const fields=[[4,20],[12,33],[14,crc,true],[18,size,true],[22,size,true],[26,name.length]]
+    out.push(ltZipHeader(30,[[0,0x04034b50,true],...fields]),name,...data)
+    central.push(ltZipHeader(46,[[0,0x02014b50,true],[4,20],...fields.map(([k,...v])=>[k+2,...v]),[42,offset,true]]),name)
+    offset+=30+name.length+size
+  }
+  const len=central.reduce((sum,part)=>sum+part.length,0),count=entries.length
+  const end=ltZipHeader(22,[[0,0x06054b50,true],[8,count],[10,count],[12,len,true],[16,offset,true]])
+  return new Blob([...out,...central,end],{type:'application/zip'})
+}
+
+return {ltDownloadBlob}
+})();
+const {openLTExport}=(()=>{
+
+
+
+
+// Both export dialogs share a single workflow. The path is a literal for LT
+// on a Windows PC, never a browser upload destination.
+let ltLastFolder=ltDefaultFolder
+function openLTExport({modal,toast,lamp,mirror=null,back}){
+  const $=id=>document.getElementById(id)
+  const coords=[lamp.x,lamp.y,lamp.z].join(', ')
+  const title=(mirror?'椭球镜':'氙灯')+' · LightTools 宏'
+  const caption=mirror?'F₁ = 双柱左端面中心 ('+coords+') mm · 灯轴 '+lamp.axis:
+    (lamp.shape==='composite'?'双柱一球 · 左端面':'单体光源 · 中心')+' ('+coords+') mm · 灯轴 '+lamp.axis
+  const raySummary=lamp.count.toLocaleString('en-US')+' 条光线 · '+(lamp.flux===null?'归一化 1 W':lamp.flux+' W')+' · '+(lamp.angle?'按当前角度分布':'各向同性')+' · '+(lamp.spectrum?'自定义光谱':lamp.wavelength+' nm')
+  modal(title,'<div class="ltForm"><p class="ltCaption">'+caption+'</p>'+
+    (mirror?'<label class="ltOption"><input id="ltTogether" type="checkbox">同时导入组合氙灯光线</label>':'')+
+    '<p id="ltRays" class="ltSummary">'+raySummary+'。采用光线数据源，保留全局坐标，不生成发光实体。</p>'+
+    (mirror?'<div class="ltMir"><label class="ltOption"><input id="ltPoints" type="checkbox" checked>标出顶点、双焦点和口径边缘</label>'+
+      '<label class="ltOption"><input id="ltAutoStep" type="checkbox" checked>尝试自动导入 STEP 镜体</label>'+
+      '<p class="ltHint">ImportSTEP 命令待核实。若不支持，在“文件 → 导入 → STEP”载入镜体。请手动给凹面设置 '+mirror.rho+'% 镜面反射率。</p></div>':'')+
+    '<label class="ltFolder">电脑上的数据文件夹<span class="box"><input id="ltPath" maxlength="150" spellcheck="false" autocomplete="off" aria-describedby="ltHow"></span></label>'+
+    '<p class="ltHint" id="ltHow">请先在 Windows 建好该文件夹，使用英文路径。在毫米制空白模型中运行宏，尚未在 LightTools 9.0 实机验证。</p>'+
+    '<div class="ltChoices"><button id="ltSingle" class="outline"><i>'+icon('code')+'</i>下载单个宏 (.ltb)</button>'+
+      '<button id="ltBundle" class="primary"><i>'+icon('download')+'</i>下载宏包 (.zip)</button></div>'+
+    '<p id="ltGuide" class="ltHint"></p><p id="ltStatus" role="status" hidden></p></div>','返回')
+  const dialog=$('modal'),field=$('ltPath'),status=$('ltStatus'),single=$('ltSingle'),pack=$('ltBundle')
+  field.value=ltLastFolder
+  const withLamp=()=>!mirror||$('ltTogether').checked
+  const items=()=>[mirror?'镜体 STEP':'',withLamp()?'光线 TXT':''].filter(Boolean).join(' 和 ')
+  const pathError=()=>{
+    try{ltFolder(field.value);return ''}catch(e){return e.message}
+  }
+  function message(s,error=false){
+    status.hidden=!s;status.textContent=s;status.classList.toggle('ltProblem',error)
+  }
+  function refresh(){
+    $('ltRays').hidden=!withLamp()
+    const err=pathError()
+    field.setAttribute('aria-invalid',String(!!err))
+    const noAction=mirror&&!withLamp()&&!$('ltAutoStep').checked&&!$('ltPoints').checked
+    single.disabled=pack.disabled=!!(err||noAction)
+    $('ltGuide').textContent='单个宏运行时会在该目录写出'+items()+'。推荐使用宏包，解压后将 .ltb 和数据文件直接放入上述目录，保留原文件名。'
+    message(err||(noAction?'请至少选择一个宏操作。':''),!!(err||noAction))
+  }
+  $('ok').onclick=()=>{dialog.close();back()}
+  field.oninput=refresh
+  if(mirror)for(const key of ['ltTogether','ltAutoStep','ltPoints'])$(key).onchange=refresh
+  refresh()
+  async function download(bundle){
+    const controls=Array.from(dialog.querySelectorAll('.ltForm input,.ltForm button'))
+    const button=bundle?pack:single
+    const label=button.innerHTML
+    try{
+      const tag=Array.from(crypto.getRandomValues(new Uint8Array(6)),x=>x.toString(16).padStart(2,'0')).join('')
+      const plan=ltPlan({lamp,mirror,tag,folder:field.value,includeLamp:withLamp(),
+        points:!!mirror&&$('ltPoints').checked,autoStep:!!mirror&&$('ltAutoStep').checked})
+      ltLastFolder=ltFolder(field.value)
+      for(const c of controls)c.disabled=true
+      message('正在生成'+items()+'，请保持面板打开。')
+      const blob=await ltDownloadBlob(plan,bundle,percentage=>{
+        if(!dialog.open||!field.isConnected)throw Error('已取消导出')
+        button.textContent='生成中 '+percentage+'%'
+      })
+      if(!dialog.open||!field.isConnected)return
+      const a=document.createElement('a')
+      a.download=plan.stem+(bundle?'.zip':'.ltb')
+      a.href=URL.createObjectURL(blob)
+      document.body.append(a);a.click();a.remove()
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+      dialog.close()
+      toast(bundle?'宏包已生成，请解压到所填目录':'已生成 .ltb，请确认数据文件夹存在')
+    }catch(error){message(error.message||'生成失败，请改用宏包或减少光线数。',true)}
+    finally{
+      for(const c of controls)c.disabled=false
+      button.innerHTML=label
+    }
+  }
+  single.onclick=()=>download(false)
+  pack.onclick=()=>download(true)
+}
+
+return {openLTExport}
+})();
 const {initXenon}=(()=>{
+
 
 
 
@@ -2461,7 +2994,7 @@ function initXenon({modal,toast,storage}){
       '<p>角度分布 '+$('xeAngleText').textContent+'　光谱 '+$('xeWaveText').textContent+' · '+(p.flux===null?'归一化 1 W':p.flux+' W')+'</p>'+
       (composite?'<div class="arcSummary"><b>子光源</b><b>中心坐标 (mm)</b><b>条数</b><b>功率 (W)</b>'+xeArcModel(p).sources.map(q=>'<span style="color:'+arcColors[q.id]+'">'+arcLabels[q.id]+'</span><span>('+q.center_mm.map(fmt).join(', ')+')</span><span>'+q.count+'</span><span>'+fmt(q.power_W)+'</span>').join('')+'</div>':'')+
       '<div class="xeDownloads">'+
-      [['txt','lamp','LightTools 光线文件 (.txt)','ASCII RDF 2.0 · 起点单位 μm · 待 LT 9.0 实机验证'],['csv','sheet','光线明细 (.csv)','起点 mm、方向余弦、权重、波长与功率'],['json','code','氙灯模型 (.json)','保存全部参数和自定义曲线，可重新导入']].map(([ext,ic,title,desc])=>'<button data-format="'+ext+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span><i>'+icon('download')+'</i></button>').join('')+
+      [['ltb','code','LightTools 宏 (.ltb)','导入当前氙灯光线 · 可下载配套数据包'],['txt','lamp','LightTools 光线文件 (.txt)','ASCII RDF 2.0 · 起点单位 μm · 待 LT 9.0 实机验证'],['csv','sheet','光线明细 (.csv)','起点 mm、方向余弦、权重、波长与功率'],['json','code','氙灯模型 (.json)','保存全部参数和自定义曲线，可重新导入']].map(([ext,ic,title,desc])=>'<button data-format="'+ext+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+desc+'</small></span><i>'+icon('download')+'</i></button>').join('')+
       '</div><p class="xeFine">TXT 包含起点、方向、功率权重和波长，不创建几何实体。请在 LightTools 中按光线数据源导入，勿作为宏运行。</p>','关闭')
     if(isXeMesh(p.angle)){
       const note=document.createElement('div'),info=xeMeshInfo(p.angle)
@@ -2469,7 +3002,12 @@ function initXenon({modal,toast,storage}){
       note.textContent=(p.angle.name||'粘贴数据')+' · '+info.order+' · 峰值 '+info.peak+'。生成的光线已包含切趾，导入时请勿重复施加。'
       $('dialogContent').querySelector('.xeDownloads').before(note)
     }
-    for(const b of all('[data-format]'))b.onclick=()=>{$('modal').close();generate(b.dataset.format)}
+    for(const b of all('[data-format]'))b.onclick=()=>{
+      $('modal').close()
+      if(b.dataset.format==='ltb'){
+        openLTExport({modal,toast,lamp:{...p},back:$('xeGenerate').onclick})
+      }else generate(b.dataset.format)
+    }
   }
   const help='<h3>双柱一球 · 三个同轴面光源</h3><p>参考朱新新等《弧光灯热流标定系统光源的仿真设计》第 2 节。X、Y、Z 为阴极点，灯轴指向阳极。两圆柱从阴极点起算，球心位于极间距的 7% 处。球、小圆柱、大圆柱的总功率比默认为 1 ∶ 11.5 ∶ 5。可在“尺寸与功率比”中修改。</p>'+
     '<p>用球面和两个含端面的圆柱面采样。为保留切趾文件的全局角度分布，按极角累计概率匹配表面法线的轴向分量，侧面法线与光线同方位。遇到指向内部的光线，将起点移至对侧。此近似不保证逐条沿法线发射，偏向一侧的配光可能改变两侧起点密度。</p>'+
@@ -2478,7 +3016,9 @@ function initXenon({modal,toast,storage}){
     '<h3>角度切趾</h3><p>从右上角“导入”选择 TXT，或点击“角度切趾”粘贴全文。V-L 单列角度中心表自动识别行序，假设各方位共用该列强度。请保留表头和零值行。单列 SPHEREMESH 需覆盖全周方位角，首行默认对应最大极角一侧。请按原始文件约定核对行序。双柱一球的 0° 指向阴极，180° 指向阳极，单体模型的 0° 沿选定的灯轴。方位角均匀。按文件本身的范围采样，不额外截取论文的 27° 至 122°。</p>'+
     '<p>示例 xenon(1).txt 以 72 格覆盖 0° 至 180°。等宽分格时，按每格相对强度乘对应立体角分配功率。若数据包含两端点，请改为端点模式，按 cos θ 线性插值。两列角度与强度数据也采用这种插值。极坐标图按强度最大值归一化。</p>'+
     '<h3>适用范围</h3><p>三个子光源共用角度与光谱设置，波长独立采样，固定随机种子可重复生成。未建模电极、石英泡壳、弧心亮度梯度或电弧漂移。采样点只表示光线起点，填色仅示意形状，未执行系统光线追迹。</p>'
-  const guide='<h3>导出与核对</h3><p>点击“生成光源”，下载 LightTools 光线文件。在新的空白模型中选择光线数据源，尝试导入 ASCII TXT。建议先用少量光线检查尺寸、中心位置、方向和总辐射功率。文件已含全局偏移，避免二次平移。</p>'+
+  const guide='<h3>LightTools 宏</h3><p>点击“生成光源 → LightTools 宏”，填写电脑上已创建的英文目录。选择宏包后把压缩包内的文件解压到该目录，在空白 3D 模型中运行 .ltb。宏调用 RayDataSource，光线已含空间位置、方向、切趾和光谱。请保留 TXT，勿重复导入或偏移。</p>'+
+    '<p>单个宏会尝试在指定目录写出 TXT。若 BASIC 文件写入或光线导入报错，改用宏包并手动载入 TXT。定位依次取原点 (0,0,0)、Z 轴点 (0,0,1)、Y 轴点 (0,1,0)。</p>'+
+    '<h3>导出与核对</h3><p>点击“生成光源”，下载 LightTools 光线文件。在新的空白模型中选择光线数据源，尝试导入 ASCII TXT。建议先用少量光线检查尺寸、中心位置、方向和总辐射功率。文件已含全局偏移，避免二次平移。</p>'+
     '<h3>数据约定</h3><p>ASCII RDF 2.0 每行依次为起点 X、Y、Z（μm），方向余弦 l、m、n，功率占比和波长（nm）。CSV 用 mm 并附每条光线的功率。组合模型中 spot、core、outer 分别标记阴极斑、核心区和非核心区。JSON 用于恢复设计。TXT 在 LightTools 9.0 中的导入仍待实机验证。</p>'+
     '<p><a target="_blank" rel="noopener noreferrer" href="https://picture.iczhiku.com/resource/eetop/WYktazdUiUOSQVMc.pdf#page=900">格式参考 · Sentaurus Device User Guide（联网）</a></p>'
   $('xeGuide').onclick=()=>modal('LightTools 导入说明',guide)
@@ -2492,254 +3032,6 @@ function initXenon({modal,toast,storage}){
 }
 
 return {initXenon}
-})();
-const {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}=(()=>{
-// Prolate ellipsoid, near vertex at s=0, mechanical axis from F1 to F2.
-// Lengths are mm. The attached arc's two flat bases share the F1 plane.
-
-
-const mirrorDefaults=Object.freeze({mode:'foci',near:20,far:680,diameter:150,hole:45,thickness:3,rho:86})
-const miFmt=(v,n=8)=>String(+v.toPrecision(n))
-function mirrorFrame(axis){
-  const s=axis[0]==='+'?1:-1
-  if(axis[1]==='X')return [[0,0,-s],[0,1,0],[s,0,0]]
-  if(axis[1]==='Y')return [[1,0,0],[0,0,-s],[0,s,0]]
-  return [[s,0,0],[0,1,0],[0,0,s]]
-}
-function mirrorPoint(m,x,y,z){
-  return m.f1.map((v,i)=>v+x*m.u[i]+y*m.v[i]+z*m.w[i])
-}
-const mirrorSag=(m,r)=>r*r/(m.R+Math.sqrt(Math.max(0,m.R*m.R-m.g*r*r)))
-function mirrorInputs(p){
-  const keys=['mode','diameter','hole','thickness','rho',...(p.mode==='foci'?['near','far']:['R','K'])]
-  return Object.fromEntries(keys.map(k=>[k,p[k]]))
-}
-// Keep the two parameter pairs synchronized even while an unrelated input
-// (e.g. aperture) is invalid. Only the last edited pair is authoritative.
-function mirrorSurface(p){
-  if(p.mode==='conic'){
-    if(!(p.R>0&&p.K>-1&&p.K<0))return {}
-  }else if(!(p.near>0&&p.far>p.near))return {}
-  let {near,far}=p
-  if(p.mode==='conic'){
-    const ecc=Math.sqrt(-p.K)
-    near=p.R/(1+ecc)
-    far=p.R*(1+ecc)/(1+p.K)
-  }
-  const a=(near+far)/2,c=(far-near)/2,b=Math.sqrt(near*far),e=c/a
-  const R=p.mode==='conic'?p.R:(near*far)/a,K=p.mode==='conic'?p.K:-e*e
-  const g=p.mode==='conic'?1+K:near*far/(a*a)
-  return {near,far,a,b,c,e,R,K,g}
-}
-function editMirrorValue(p,key,value){
-  const mode=key==='near'||key==='far'?'foci':key==='R'||key==='K'?'conic':p.mode
-  if(mode===p.mode)return {...p,[key]:value}
-  return mirrorInputs({...p,...mirrorSurface(p),mode,[key]:value})
-}
-function adjustMirrorFocus(p,key,delta){
-  const value=p.mode==='foci'?p[key]:mirrorSurface(p)[key]
-  if(!Number.isFinite(value))return p
-  const next=Number((value+delta).toPrecision(14))
-  return editMirrorValue(p,key,next)
-}
-function solveMirror(p,lamp){
-  const errs={}
-  const valid=(k,name,lo,hi)=>{
-    const x=p[k]
-    if(!Number.isFinite(x)||x<lo||x>hi)errs[k]=name+'应在 '+lo+' 至 '+hi+' 之间'
-  }
-  valid('diameter','镜口直径',.01,1e5)
-  valid('hole','顶孔直径',0,1e5)
-  valid('thickness','镜体轴向厚度',.001,1e4)
-  valid('rho','反射率 (%)',0,100)
-  if(p.hole>=p.diameter)errs.hole='顶孔直径必须小于镜口直径'
-  if(p.hole>0&&p.hole<.001)errs.hole='顶孔直径请设为 0 或至少 0.001 mm'
-  if(p.mode==='foci'){
-    valid('near','近焦距 f₁',.01,1e6)
-    valid('far','远焦距 f₂',.01,1e6)
-    if(p.near>=p.far)errs.far='远焦距 f₂ 必须大于近焦距 f₁'
-  }else if(p.mode==='conic'){
-    valid('R','顶点曲率半径 R',.01,1e6)
-    if(!Number.isFinite(p.K)||p.K<=-1||p.K>=0)errs.K='长旋转椭球要求 −1 < K < 0'
-  }else errs.mode='未知的椭球参数类型'
-  if(lamp?.shape!=='composite')errs.lamp='请选择双柱一球组合氙灯'
-  else if(Object.keys(xeErrors(lamp)).length)errs.lamp='请先修正氙灯建模中的无效参数'
-  if(Object.keys(errs).length)return {errs}
-  const {near,far,a,b,c,e,R,K,g}=mirrorSurface(p)
-  const ri=p.hole/2,ro=p.diameter/2
-  if(near<.01-1e-12||far>1e6+1e-8||!Number.isFinite(far)||!(K<0&&K>-1))errs.R='请调整面型，使焦距在 0.01 至 1000000 mm 内'
-  if(ro>=b)errs.diameter='本模型取近顶点一侧，镜口直径须小于 2b ≈ '+miFmt(2*b)+' mm'
-  if(ro-ri<.001)errs.hole='环带的径向宽度须至少为 0.001 mm'
-  if(Object.keys(errs).length)return {errs}
-  const [u,v,w]=mirrorFrame(lamp.axis),f1=[lamp.x,lamp.y,lamp.z]
-  const m={...mirrorInputs(p),near,far,a,b,c,e,R,K,g,ri,ro,u,v,w,f1,axis:lamp.axis,spacing:far-near}
-  const at=z=>mirrorPoint(m,0,0,z)
-  const start=mirrorSag(m,ri),end=mirrorSag(m,ro)
-  const alpha=Math.atan2(ri,near-start),beta=Math.atan2(ro,near-end)
-  Object.assign(m,{start,end,depth:end-start,vertex:at(-near),f2:at(m.spacing),center:at(c),
-    left:at(0),spot:at(arcOffset(lamp.arc)),outerEnd:at(lamp.arc.outerH),coreEnd:at(lamp.arc.coreH),
-    alpha:alpha*180/Math.PI,beta:beta*180/Math.PI,omega:2*Math.PI*(Math.cos(alpha)-Math.cos(beta)),
-    outputAngle:Math.atan2(ro,far-end)*180/Math.PI,mag:far/near})
-  const A=lamp.arc
-  if(A.outerR>=ro||mirrorSag(m,A.outerR)>=near)errs.diameter='组合氙灯与镜面干涉或超出镜口，请检查半径与近焦距'
-  if(A.outerH>=m.spacing)errs.far='第二焦点落在发光区内，请增大两焦点间距'
-  if(Object.keys(errs).length)return {errs}
-  return {m,errs}
-}
-function mirrorJSON(p,lamp){
-  const {m,errs}=solveMirror(p,lamp)
-  if(!m)throw Error(Object.values(errs)[0])
-  return JSON.stringify({schema:'LensGrid/Mirror/1',inputs:mirrorInputs(p),xenon:JSON.parse(xeJSON(lamp)),
-    geometry:{units:'mm',axis:m.axis,datum:'F1 = common left base center of both cylinders',F1:m.f1,F2:m.f2,
-      cylinderLeftCenter:m.left,cathodeSpotCenter:m.spot,vertex:m.vertex,center:m.center,
-      semiMajor:m.a,semiMinor:m.b,eccentricity:m.e,near:m.near,far:m.far,vertexRadius:m.R,conic:m.K,
-      innerSag:m.start,outerSag:m.end,axialDepth:m.depth,acceptanceFromCathode_deg:[m.alpha,m.beta],
-      solidAngle_sr:m.omega,paraxialMagnificationAbs:m.mag,reflectancePercent:m.rho,
-      rearSurface:'front surface translated by -thickness along axis'}},null,2)
-}
-function readMirrorJSON(text){
-  const obj=JSON.parse(text)
-  if(obj?.schema!=='LensGrid/Mirror/1'||!obj.inputs||!obj.xenon)throw Error('请选择包含镜面和氙灯的组合 JSON')
-  const lamp=readXeJSON(JSON.stringify(obj.xenon)),p=mirrorInputs(obj.inputs)
-  const {m,errs}=solveMirror(p,lamp)
-  if(!m)throw Error(Object.values(errs)[0])
-  return {p,lamp}
-}
-function mirrorProfile(m,n=256){
-  const rows=['radius_mm,sag_mm,back_sag_mm,x_mm,y_mm,z_mm,normal_x,normal_y,normal_z']
-  for(let i=0;i<=n;i++){
-    const r=m.ri+(m.ro-m.ri)*i/n,z=mirrorSag(m,r),v=m.R-m.g*z,h=Math.hypot(r,v)
-    const norm=m.w.map((d,j)=>(v*d-r*m.u[j])/h)
-    rows.push([r,z,z-m.thickness,...mirrorPoint(m,r,0,z-m.near),...norm].map(x=>miFmt(x,14)).join(','))
-  }
-  return rows.join('\r\n')+'\r\n'
-}
-// Local coordinates centered at F1. Pick the forward intersection from inside
-// the ellipsoid, reject the far branch and both apertures, reflect once.
-function mirrorBounce(m,[x,y,z],[l,k,n]){
-  const s=z+m.near
-  const A=l*l+k*k+m.g*n*n,B=x*l+y*k+(m.g*s-m.R)*n,C=x*x+y*y+s*(m.g*s-2*m.R)
-  const disc=B*B-A*C
-  if(C>=0||disc<0||A<=0)return null
-  const root=Math.sqrt(disc),t=B>0?-C/(B+root):(root-B)/A
-  const X=x+t*l,Y=y+t*k,Z=s+t*n,r=Math.hypot(X,Y)
-  if(Z>m.a||r<m.ri-1e-9||r>m.ro+1e-9)return null
-  const v=m.g*Z-m.R,h=2*(l*X+k*Y+n*v)/(X*X+Y*Y+v*v)
-  const L=l-X*h,M=k-Y*h,N=n-v*h,dt=(m.far-Z)/N
-  const xy=dt>0&&Number.isFinite(dt)?[X+L*dt,Y+M*dt]:null
-  return {hit:[X,Y,Z-m.near],out:[L,M,N],xy}
-}
-function mirrorTrace(m,lamp){
-  const count=Math.min(20000,lamp.count),sample=xeSampler({...lamp,count})
-  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
-  let intercepted=0,atPlane=0,hitCount=0
-  const points=[]
-  for(let i=0;i<count;i++){
-    const {local,direction,weight,source}=sample()
-    const q=mirrorBounce(m,local,[dot(m.u,direction),dot(m.v,direction),dot(m.w,direction)])
-    if(!q)continue
-    intercepted+=weight;hitCount++
-    if(!q.xy||m.rho===0)continue
-    const [x,y]=q.xy
-    points.push({x,y,r:Math.hypot(x,y),weight,source})
-    atPlane+=weight
-  }
-  points.sort((a,b)=>a.r-b.r)
-  let sum=0,r80=null
-  for(const q of points){sum+=q.weight;if(sum>=.8*atPlane){r80=q.r;break}}
-  return {points,hitCount,count,intercepted,planeFraction:atPlane*m.rho/100,r80}
-}
-
-return {mirrorDefaults,miFmt,mirrorFrame,mirrorPoint,mirrorSag,mirrorInputs,mirrorSurface,editMirrorValue,adjustMirrorFocus,solveMirror,mirrorJSON,readMirrorJSON,mirrorProfile,mirrorBounce,mirrorTrace}
-})();
-const {mirrorSTEP}=(()=>{
-// Analytic AP214 B-rep in world coordinates. The mirror is an annulus
-// between two translated, trimmed ellipses of revolution (axial thickness).
-
-
-function mirrorSTEP(m,lamp,assembly=false){
-  const rows=[],solids=[]
-  function add(expr){
-    const id='#'+(rows.length+1)
-    rows.push(id+' = '+expr+';')
-    return id
-  }
-  const real=x=>x===0?'0.':x.toExponential(15).replace('e','E')
-  const tf=b=>b?'.T.':'.F.'
-  const entity=(type,...args)=>add(type+"('',"+args.join(',')+")")
-  const xyz=(name,v)=>entity(name,'('+v.map(real).join(',')+')')
-  const point=v=>xyz('CARTESIAN_POINT',v),dir=v=>xyz('DIRECTION',v)
-  const pt=(x,z)=>point(mirrorPoint(m,x,0,z))
-  const place=(p,n,r)=>entity('AXIS2_PLACEMENT_3D',p,n,r)
-  const context=add("APPLICATION_CONTEXT('core data for automotive mechanical design processes')")
-  add("APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,"+context+")")
-  const product=add("PRODUCT('LensGrid','Ellipsoid reflector','',("+entity('PRODUCT_CONTEXT',context,"'mechanical'")+"))")
-  const form=entity('PRODUCT_DEFINITION_FORMATION',"''",product)
-  const def=add("PRODUCT_DEFINITION('design','',"+form+","+add("PRODUCT_DEFINITION_CONTEXT('part definition',"+context+",'design')")+")")
-  const shape=entity('PRODUCT_DEFINITION_SHAPE',"''",def)
-  const origin=place(point([0,0,0]),dir([0,0,1]),dir([1,0,0]))
-  const forward=dir(m.w),backward=dir(m.w.map(x=>-x)),radial=dir(m.u),normal=dir(m.v.map(x=>-x))
-  const axis=entity('AXIS1_PLACEMENT',pt(0,0),forward)
-  function ring(r,z){
-    const p=pt(r,z),v=entity('VERTEX_POINT',p)
-    const edge=r?entity('EDGE_CURVE',v,v,entity('CIRCLE',place(pt(0,z),forward,radial),real(r)),'.T.'):null
-    return {p,v,edge,z,r}
-  }
-  function loop(...edges){
-    const list=edges.filter(([e])=>e).map(([edge,b])=>entity('ORIENTED_EDGE','*','*',edge,tf(b)))
-    return entity('EDGE_LOOP','('+list.join(',')+')')
-  }
-  function face(surface,bound,orientation,sense){
-    return entity('ADVANCED_FACE','('+entity('FACE_BOUND',bound,tf(orientation))+')',surface,tf(sense))
-  }
-  function solid(name,faces){
-    const shell=entity('CLOSED_SHELL','('+faces.join(',')+')')
-    solids.push(add("MANIFOLD_SOLID_BREP('"+name+"',"+shell+")"))
-  }
-  function band(lo,hi,curve,surface,orientation,sense){
-    const seam=entity('EDGE_CURVE',lo.v,hi.v,curve,'.T.')
-    return face(surface,loop([lo.edge,true],[seam,true],[hi.edge,false],[seam,false]),orientation,sense)
-  }
-  function shell(dz,rear){
-    const lo=ring(m.ri,m.start-m.near+dz),hi=ring(m.ro,m.end-m.near+dz)
-    const ellipse=entity('ELLIPSE',place(pt(0,m.c+dz),normal,backward),real(m.a),real(m.b))
-    return {lo,hi,surface:band(lo,hi,ellipse,entity('SURFACE_OF_REVOLUTION',ellipse,axis),rear,rear)}
-  }
-  function wall(lo,hi,direction,orientation,sense){
-    const line=entity('LINE',lo.p,entity('VECTOR',direction,'1.'))
-    const surface=entity('CYLINDRICAL_SURFACE',place(pt(0,lo.z),direction,radial),real(lo.r))
-    return band(lo,hi,line,surface,orientation,sense)
-  }
-  const front=shell(0,false),rear=shell(-m.thickness,true)
-  const faces=[front.surface,rear.surface,wall(front.hi,rear.hi,backward,false,true)]
-  if(m.ri)faces.push(wall(rear.lo,front.lo,forward,false,false))
-  solid('Reflector',faces)
-  if(assembly){
-    const a=lamp.arc
-    for(const key of ['outer','core']){
-      const r=a[key+'R'],h=a[key+'H'],lo=ring(r,0),hi=ring(r,h)
-      const cap=(q,top)=>face(entity('PLANE',place(pt(0,q.z),forward,radial)),loop([q.edge,top]),true,top)
-      solid('Xenon '+key,[wall(lo,hi,forward,true,true),cap(hi,true),cap(lo,false)])
-    }
-    const d=arcOffset(a),r=a.spotR
-    const sphere=entity('SPHERICAL_SURFACE',place(pt(0,d),forward,radial),real(r))
-    const pole=entity('VERTEX_LOOP',entity('VERTEX_POINT',pt(0,d-r)))
-    solid('Cathode spot',[face(sphere,pole,true,true)])
-  }
-  const mm=add('( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) )')
-  const rad=add('( NAMED_UNIT(*) PLANE_ANGLE_UNIT() SI_UNIT($,.RADIAN.) )')
-  const sr=add('( NAMED_UNIT(*) SI_UNIT($,.STERADIAN.) SOLID_ANGLE_UNIT() )')
-  const tol=add("UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-07),"+mm+",'distance_accuracy_value','confusion accuracy')")
-  const ctx=add("( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT(("+tol+")) GLOBAL_UNIT_ASSIGNED_CONTEXT(("+[mm,rad,sr].join(',')+")) REPRESENTATION_CONTEXT('3D','millimetres') )")
-  const rep=entity('ADVANCED_BREP_SHAPE_REPRESENTATION','('+[origin,...solids].join(',')+')',ctx)
-  add('SHAPE_DEFINITION_REPRESENTATION('+shape+','+rep+')')
-  add("PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,("+product+"))")
-  return ['ISO-10303-21;','HEADER;', "FILE_DESCRIPTION(('LensGrid geometry in mm'),'2;1');",
-    "FILE_NAME('LensGrid.step','"+new Date().toISOString().slice(0,19)+"',('LensGrid'),('LensGrid'),'LensGrid','LensGrid','');",
-    "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",'ENDSEC;','DATA;',...rows,'ENDSEC;','END-ISO-10303-21;',''].join('\r\n')
-}
-
-return {mirrorSTEP}
 })();
 const {drawMirror}=(()=>{
 
@@ -2919,6 +3211,7 @@ const {initMirror}=(()=>{
 
 
 
+
 function initMirror({modal,toast,storage,lamp}){
   const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)]
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on))
@@ -3082,6 +3375,7 @@ function initMirror({modal,toast,storage,lamp}){
     '<h3>调节近焦距与远焦距</h3><p>直接输入 f₁、f₂，或用加减按钮和键盘上下键按步长微调。两个焦距都从理论顶点起算，必须满足 0 &lt; f₁ &lt; f₂。改变 f₁ 时镜体随动，改变 f₂ 时第二焦点移动。第一焦点始终锁定在双柱左端面中心。也可编辑 R、K 反算两焦距，最后编辑的一组用作设计输入。</p>'+
     '<h3>面型约定</h3><p>从镜面理论顶点 V 沿灯轴到 F₁、F₂ 的距离分别为 f₁ 和 f₂，开孔后仍沿用这个顶点。V = F₁ − f₁ w，F₂ = F₁ + (f₂ − f₁) w，w 为阴极指向阳极的单位向量。左侧指局部光轴的起点。</p>'+
     '<p>a = (f₁ + f₂)/2，b² = f₁ f₂，e = (f₂ − f₁)/(f₂ + f₁)，R = b²/a，K = −e²。镜面满足 r² = 2Rz − (1 + K)z²，z 从 V 起算。仅取近顶点到赤道前的部分，镜口直径小于 2b，顶孔直径可设为 0。背面由正面逆灯轴平移 t 得到。</p>'+
+    '<h3>LightTools 宏</h3><p>在“导出模型”里选择宏。支持单独镜体和镜体加组合氙灯。自动导入 STEP 尚待 LT 9.0 实机验证。可取消自动导入，运行宏后手动加载同一份 STEP。镜体保留顶孔与轴向厚度。请核对定位点，给凹面指定反射属性。添加光线时不再插入发光区参考实体，以免额外遮挡。</p>'+
     '<h3>参数与估算的范围</h3><p>初始焦距 20、680 mm，镜口 150 mm、顶孔 45 mm、轴向厚度 3 mm、反射率 86% 均为可改示例。请按实物尺寸和波段更新。收集立体角按 F₁ 处的几何视角计算，不能直接用作配光效率。</p>'+
     '<p>焦面采样采用当前双柱一球与角度切趾，最多重采样 2 万条发射光线。只统计命中有效镜面且反射后能到达 F₂ 平面的光线，按光线权重和恒定反射率计算功率比。R80 以 F₂ 为圆心包围到达功率的 80%。没有计入直达光、遮挡、散射、多次反射或波长依赖。三维预览使用离散网格，STEP 使用解析曲面。</p>'
   $('miHelp').onclick=$('miInfo').onclick=()=>modal('椭球反射镜使用说明',help)
@@ -3107,14 +3401,20 @@ function initMirror({modal,toast,storage,lamp}){
     }catch{toast('生成失败，请检查参数或减少光线数量')}
   }
   $('miExport').onclick=()=>{
-    const list=[['assembly','cube','装配参考模型 (.step)','镜体、两个圆柱和阴极斑球 · 用于核对左端面与 F₁'],
+    if(!m)return
+    const list=[['ltb','code','LightTools 宏 (.ltb)','导入镜体与定位点 · 可选同时带上组合氙灯光线'],
+      ['assembly','cube','装配参考模型 (.step)','镜体、两个圆柱和阴极斑球 · 用于核对左端面与 F₁'],
       ['mirror','mirror','反射镜实体 (.step)','解析椭球面与背面、顶孔 · 单位 mm'],
       ['rays','lamp','组合氙灯光线 (.txt)','ASCII RDF 2.0 · '+source.count+' 条 · 起点 μm · 含角度分布'],
       ['profile','sheet','镜面轮廓 (.csv)','257 点 · 半径、前后矢高、全局坐标与法线'],
       ['json','code','组合参数 (.json)','含氙灯、切趾及镜面设置，可导入恢复']]
     modal('导出氙灯与椭球镜','<p>F₁ = 左端面中心 '+xyz(m.f1)+' mm，光轴 '+m.axis+'。所有文件使用同一个全局坐标系。</p><div class="xeDownloads">'+list.map(([k,ic,title,detail])=>'<button data-misave="'+k+'"><i>'+icon(ic)+'</i><span><b>'+title+'</b><small>'+detail+'</small></span><i>'+icon('download')+'</i></button>').join('')+'</div>'+
       '<p class="xeFine">STEP 只含几何。装配中的三个发光区实体互相嵌套，仅供对位。做追迹时请用反射镜单体和光线 TXT，在 LightTools 中给凹面设置反射属性，避免重复平移。尚未在 LightTools 9.0 实机验证。</p>','关闭')
-    for(const b of all('[data-misave]'))b.onclick=()=>save(b.dataset.misave)
+    for(const b of all('[data-misave]'))b.onclick=()=>{
+      if(b.dataset.misave!=='ltb')return save(b.dataset.misave)
+      $('modal').close()
+      openLTExport({modal,toast,mirror:mirrorInputs(p),lamp:{...source},back:$('miExport').onclick})
+    }
   }
   sync()
   return {refresh,exitFull:()=>full(false)}
